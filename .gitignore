@@ -27,3 +27,10 @@ app/nonMinifiedRelease
 .cxx
 local.properties
 /.kotlin/sessions/*
+
+# Local Android Studio device configuration
+/.idea/deviceManager.xml
+
+# Local receipt images used for AI testing
+/app/src/androidTest/assets/dynamic/*
+!/app/src/androidTest/assets/dynamic/.gitkeep
