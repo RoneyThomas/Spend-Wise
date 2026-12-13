@@ -26,7 +26,7 @@ val SpendWiseOnErrorContainer = Color(0xFFF9DEDC)
 
 val SpendWiseSurface = Color(0xFF141218)
 val SpendWiseOnSurface = Color(0xFFE6E0E9)
-val SpendWiseOnSurfaceVariant = Color(0xFFCAC4D0)
+val SpendWiseOnSurfaceVariant = Color(0xFFD5CFE0)
 
 val SpendWiseSurfaceContainerLowest = Color(0xFF0F0D13)
 val SpendWiseSurfaceContainerLow = Color(0xFF1D1B20)

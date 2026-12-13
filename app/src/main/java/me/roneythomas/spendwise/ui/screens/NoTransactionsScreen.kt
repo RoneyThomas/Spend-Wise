@@ -1,26 +1,35 @@
 package me.roneythomas.spendwise.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +47,7 @@ import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoTransactionsScreen(
     monthlySpend: Double,
@@ -46,95 +56,112 @@ fun NoTransactionsScreen(
     onLogFirstTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val totalBudget = monthlySpend + remainingBudget
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .statusBarsPadding()
-            .padding(bottom = 96.dp),
+            .displayCutoutPadding()
+            .navigationBarsPadding(),
     ) {
-        // App Bar: No trailing controls
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = SpendWiseSpacing.lg,
-                    end = SpendWiseSpacing.lg,
-                    top = SpendWiseSpacing.lg,
-                    bottom = SpendWiseSpacing.md,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
-        ) {
-            SpendWiseIconActionButton(
-                icon = SpendWiseIcons.ArrowBack,
-                contentDescription = "Back",
-                onClick = onBack,
-            )
-            Text(
-                text = "No Transactions",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Transactions",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            },
+            navigationIcon = {
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.ArrowBack,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        )
 
-        // Empty State
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = SpendWiseSpacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg, Alignment.CenterVertically),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SpendWiseSpacing.xl, vertical = SpendWiseSpacing.xl),
+            contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.empty_wallet_illustration),
-                contentDescription = "Empty wallet illustration",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 224.dp, height = 176.dp)
-                    .clip(MaterialTheme.shapes.medium),
-            )
-
             Column(
-                modifier = Modifier.widthIn(max = 320.dp),
+                modifier = Modifier.widthIn(max = 360.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
             ) {
-                Text(
-                    text = "No Groceries or Other Expenses Logged Yet",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = "Get started by adding your first income or expense entry, tracking total monthly spend of ${formatCurrency(monthlySpend)} with a remaining budget of ${formatCurrency(remainingBudget)}.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    ),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.empty_wallet_illustration),
+                        contentDescription = "Empty wallet illustration",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(width = 224.dp, height = 176.dp)
+                            .clip(RoundedCornerShape(24.dp)),
+                    )
+                }
 
-            Button(
-                onClick = onLogFirstTransaction,
-                modifier = Modifier.height(40.dp),
-                shape = CircleShape,
-                contentPadding = PaddingValues(horizontal = SpendWiseSpacing.xl, vertical = 0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) {
-                Icon(
-                    imageVector = SpendWiseIcons.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(SpendWiseSpacing.sm))
-                Text(
-                    text = "Log First Transaction",
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Column(
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
+                ) {
+                    Text(
+                        text = "No Transactions Yet",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "Add your first expense or income entry to start tracking against your ${formatCurrency(totalBudget)} monthly budget.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                Button(
+                    onClick = onLogFirstTransaction,
+                    modifier = Modifier
+                        .widthIn(max = 320.dp)
+                        .heightIn(min = 48.dp),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(
+                        horizontal = SpendWiseSpacing.xl,
+                        vertical = SpendWiseSpacing.md,
+                    ),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = SpendWiseIcons.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(SpendWiseSpacing.sm))
+                    Text(
+                        text = "Log First Transaction",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }
@@ -145,8 +172,8 @@ fun NoTransactionsScreen(
 fun NoTransactionsScreenPreview() {
     SpendWiseTheme {
         NoTransactionsScreen(
-            monthlySpend = SpendWiseSampleData.BASE_MONTHLY_SPEND,
-            remainingBudget = SpendWiseSampleData.MONTHLY_BUDGET - SpendWiseSampleData.BASE_MONTHLY_SPEND,
+            monthlySpend = 0.0,
+            remainingBudget = SpendWiseSampleData.MONTHLY_BUDGET,
             onBack = {},
             onLogFirstTransaction = {},
         )

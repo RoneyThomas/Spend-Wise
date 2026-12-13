@@ -2,44 +2,59 @@ package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
 import me.roneythomas.spendwise.data.formatCurrency
+import me.roneythomas.spendwise.data.formatSignedCurrency
+import me.roneythomas.spendwise.ui.components.SpendWiseDeleteConfirmationDialog
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
-import me.roneythomas.spendwise.data.formatSignedCurrency
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionDetailScreen(
     transaction: Transaction,
@@ -54,51 +69,103 @@ fun TransactionDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = SpendWiseThemeTokens.extendedColors
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val amountColor = if (transaction.isIncome) {
+        extendedColors.success
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    if (showDeleteDialog) {
+        SpendWiseDeleteConfirmationDialog(
+            merchantName = transaction.merchant,
+            formattedAmount = formatSignedCurrency(transaction.amount),
+            onConfirm = {
+                showDeleteDialog = false
+                onDeleteClick()
+            },
+            onDismiss = { showDeleteDialog = false },
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 104.dp),
+            .displayCutoutPadding()
+            .navigationBarsPadding(),
     ) {
-        // App Bar: No trailing controls
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = SpendWiseSpacing.lg,
-                    end = SpendWiseSpacing.lg,
-                    top = SpendWiseSpacing.lg,
-                    bottom = SpendWiseSpacing.md,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
-        ) {
-            SpendWiseIconActionButton(
-                icon = SpendWiseIcons.ArrowBack,
-                contentDescription = "Back to Feed",
-                onClick = onBack,
-            )
-            Text(
-                text = "Transaction Detail",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Transaction Detail",
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            navigationIcon = {
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.ArrowBack,
+                    contentDescription = "Navigate back",
+                    onClick = onBack,
+                )
+            },
+            actions = {
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.Edit,
+                    contentDescription = "Edit transaction",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onEditClick,
+                )
+                SpendWiseIconActionButton(
+                    icon = if (transaction.isFavorite) {
+                        SpendWiseIcons.FavoriteFilled
+                    } else {
+                        SpendWiseIcons.FavoriteBorder
+                    },
+                    contentDescription = if (transaction.isFavorite) {
+                        "Remove from favorites"
+                    } else {
+                        "Add to favorites"
+                    },
+                    tint = if (transaction.isFavorite) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    onClick = onToggleFavorite,
+                )
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.Share,
+                    contentDescription = "Share transaction",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onShare,
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SpendWiseSpacing.lg),
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SpendWiseSpacing.lg)
+                .padding(top = SpendWiseSpacing.sm, bottom = SpendWiseSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
         ) {
-            // 1. Detail Header (no image; icon buttons only; 3 counts)
+            // 1. Detail Header Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             ) {
                 Column(
                     modifier = Modifier
@@ -106,59 +173,23 @@ fun TransactionDetailScreen(
                         .padding(SpendWiseSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(onClick = onEditClick),
-                        ) {
-                            Text(
-                                text = transaction.merchant,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            // Display the actual transaction amount.
-                            Text(
-                                text = formatSignedCurrency(transaction.amount),
-                                style = MaterialTheme.typography.headlineMedium.tabularNums(),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = transaction.category,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SpendWiseIconActionButton(
-                                icon = if (transaction.isFavorite) {
-                                    SpendWiseIcons.FavoriteFilled
-                                } else {
-                                    SpendWiseIcons.FavoriteBorder
-                                },
-                                contentDescription = "Save transaction",
-                                tint = if (transaction.isFavorite) {
-                                    MaterialTheme.colorScheme.tertiary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                onClick = onToggleFavorite,
-                            )
-                            SpendWiseIconActionButton(
-                                icon = SpendWiseIcons.Share,
-                                contentDescription = "Share transaction",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                onClick = onShare,
-                            )
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs)) {
+                        Text(
+                            text = transaction.category,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = transaction.merchant,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(
+                            text = formatSignedCurrency(transaction.amount),
+                            style = MaterialTheme.typography.headlineMedium.tabularNums(),
+                            color = amountColor,
+                        )
                     }
 
                     // 3 Counts: Spent, Remaining, Date
@@ -173,7 +204,7 @@ fun TransactionDetailScreen(
                         ) {
                             DetailMetricColumn(
                                 value = formatCurrency(monthlySpend),
-                                label = "Spent",
+                                label = "Monthly Spent",
                                 modifier = Modifier.weight(1f),
                             )
                             DetailMetricColumn(
@@ -189,16 +220,24 @@ fun TransactionDetailScreen(
                         }
                     }
 
-                    // Action Icon Chips: receipt · split · delete
-                    Row(
+                    // Action Chips (48dp M3 AssistChips, wraps gracefully on large fonts)
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
                     ) {
+                        DetailActionChip(
+                            label = "Edit",
+                            icon = SpendWiseIcons.Edit,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            onClick = onEditClick,
+                        )
                         DetailActionChip(
                             label = "Receipt",
                             icon = SpendWiseIcons.ReceiptLong,
                             iconTint = MaterialTheme.colorScheme.primary,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
                             borderColor = MaterialTheme.colorScheme.outlineVariant,
                             onClick = onReceiptClick,
                         )
@@ -206,7 +245,7 @@ fun TransactionDetailScreen(
                             label = "Split",
                             icon = SpendWiseIcons.CallSplit,
                             iconTint = MaterialTheme.colorScheme.primary,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
                             borderColor = MaterialTheme.colorScheme.outlineVariant,
                             onClick = onEditClick,
                         )
@@ -216,7 +255,7 @@ fun TransactionDetailScreen(
                             iconTint = MaterialTheme.colorScheme.error,
                             labelColor = MaterialTheme.colorScheme.error,
                             borderColor = MaterialTheme.colorScheme.error,
-                            onClick = onDeleteClick,
+                            onClick = { showDeleteDialog = true },
                         )
                     }
                 }
@@ -228,12 +267,13 @@ fun TransactionDetailScreen(
                     text = "Transaction Information",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Surface(
-                    onClick = onEditClick,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         DetailPropertyRow(
@@ -291,17 +331,23 @@ private fun DetailMetricColumn(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.tabularNums(),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -315,31 +361,31 @@ private fun DetailActionChip(
     borderColor: Color,
     onClick: () -> Unit,
 ) {
-    Surface(
+    AssistChip(
         onClick = onClick,
-        modifier = Modifier.height(32.dp),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = SpendWiseSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-        ) {
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = labelColor,
+            )
+        },
+        leadingIcon = {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(AssistChipDefaults.IconSize),
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = labelColor,
-            )
-        }
-    }
+        },
+        shape = MaterialTheme.shapes.small,
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = labelColor,
+            leadingIconContentColor = iconTint,
+        ),
+        border = BorderStroke(1.dp, borderColor),
+    )
 }
 
 @Composable
@@ -357,7 +403,8 @@ private fun DetailPropertyRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.md),
+            .padding(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.md)
+            .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

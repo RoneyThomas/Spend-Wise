@@ -1,21 +1,28 @@
 package me.roneythomas.spendwise.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -35,6 +42,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,15 +57,18 @@ import me.roneythomas.spendwise.data.RecurringBill
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
 import me.roneythomas.spendwise.data.formatSignedCurrency
+import me.roneythomas.spendwise.ui.components.SpendWiseFilterChip
 import me.roneythomas.spendwise.ui.components.SpendWiseSectionHeader
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
+import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
-import java.text.SimpleDateFormat
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TimelineScreen(
     agendaByDay: List<Pair<String, List<Transaction>>>,
@@ -63,343 +78,326 @@ fun TimelineScreen(
     onManageRecurringBills: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Get the current date from the device.
-    val today = Calendar.getInstance()
+    val extendedColors = SpendWiseThemeTokens.extendedColors
+
+    val today = remember { Calendar.getInstance() }
     val currentYear = today.get(Calendar.YEAR)
     val currentMonth = today.get(Calendar.MONTH)
     val currentDay = today.get(Calendar.DAY_OF_MONTH)
 
-    // Generate the calendar days for the current month.
-    val firstDayOfMonth = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, 1)
+    val calendarWeeks = remember(currentYear, currentMonth) {
+        val firstDayOfMonth = Calendar.getInstance().apply {
+            set(currentYear, currentMonth, 1)
+        }
+        val daysInMonth = firstDayOfMonth.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val firstDayOffset = firstDayOfMonth.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY
+
+        val days = mutableListOf<Int>()
+        repeat(firstDayOffset) { days.add(0) }
+        for (day in 1..daysInMonth) {
+            days.add(day)
+        }
+        while (days.size % 7 != 0) {
+            days.add(0)
+        }
+        days.chunked(7)
     }
 
-    val daysInMonth = firstDayOfMonth.getActualMaximum(
-        Calendar.DAY_OF_MONTH
-    )
-
-    val firstDayOffset = firstDayOfMonth.get(
-        Calendar.DAY_OF_WEEK
-    ) - Calendar.SUNDAY
-
-    val calendarDays = mutableListOf<Int>()
-
-// Add empty cells before the first day.
-    repeat(firstDayOffset) {
-        calendarDays.add(0)
+    val monthTitle = remember(today) {
+        SimpleDateFormat("MMMM yyyy", Locale.US).format(today.time)
+    }
+    val monthNameOnly = remember(today) {
+        SimpleDateFormat("MMMM", Locale.US).format(today.time)
+    }
+    val shortMonth = remember(today) {
+        SimpleDateFormat("MMM", Locale.US).format(today.time)
     }
 
-// Add all days of the current month.
-    for (day in 1..daysInMonth) {
-        calendarDays.add(day)
-    }
-
-// Complete the last calendar row.
-    while (calendarDays.size % 7 != 0) {
-        calendarDays.add(0)
-    }
-
-    val calendarWeeks = calendarDays.chunked(7)
-
-    // Format the calendar title and month name.
-    val monthTitle = SimpleDateFormat(
-        "MMMM yyyy", Locale.US
-    ).format(today.time)
-
-    val shortMonth = SimpleDateFormat(
-        "MMM", Locale.US
-    ).format(today.time)
-
-    // Initialize the calendar selection.
-    var selectedPreset by remember {
-        mutableStateOf(DateRangePreset.MonthToDate)
-    }
-
+    var selectedPreset by remember { mutableStateOf(DateRangePreset.MonthToDate) }
     var rangeStart by remember { mutableIntStateOf(1) }
     var rangeEnd by remember { mutableIntStateOf(currentDay) }
     var selectedDay by remember { mutableIntStateOf(currentDay) }
 
-    // Calculate the date range for the selected preset.
+    var appliedRangeStart by remember { mutableIntStateOf(rangeStart) }
+    var appliedRangeEnd by remember { mutableIntStateOf(rangeEnd) }
+
     fun updateDateRange(preset: DateRangePreset) {
-
         selectedPreset = preset
-
         when (preset.label.lowercase(Locale.US)) {
-
             "this week" -> {
                 val dayOfWeek = today.get(Calendar.DAY_OF_WEEK)
-
-                rangeStart = maxOf(
-                    1, currentDay - dayOfWeek + 1
-                )
-
+                rangeStart = maxOf(1, currentDay - dayOfWeek + 1)
                 rangeEnd = currentDay
             }
-
             "last 7 days" -> {
                 rangeStart = maxOf(1, currentDay - 6)
                 rangeEnd = currentDay
             }
-
             "month to date" -> {
                 rangeStart = 1
                 rangeEnd = currentDay
             }
-
             else -> {
-                // Preserve the manually selected date range.
+                rangeStart = selectedDay
+                rangeEnd = selectedDay
             }
         }
-
-        selectedDay = rangeEnd
     }
 
-    // Store the applied date range.
-    var appliedRangeStart by remember {
-        mutableIntStateOf(1)
-    }
+    val agendaDateParser = remember { SimpleDateFormat("MMM d, yyyy", Locale.US) }
 
-    var appliedRangeEnd by remember {
-        mutableIntStateOf(currentDay)
-    }
+    val filteredAgendaByDay = remember(agendaByDay, appliedRangeStart, appliedRangeEnd) {
+        agendaByDay.mapNotNull { (dayHeader, transactions) ->
+            val matchingTransactions = transactions.filter { tx ->
+                val transactionDate = runCatching {
+                    agendaDateParser.parse(tx.dateLabel)
+                }.getOrNull() ?: return@filter false
 
-// Filter transactions by the applied date range.
-    val dateFormatter = SimpleDateFormat(
-        "MMM d, yyyy", Locale.US
-    ).apply {
-        isLenient = false
-    }
+                val calendar = Calendar.getInstance().apply { time = transactionDate }
+                val dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH)
+                val sameMonth =
+                    calendar.get(Calendar.YEAR) == currentYear &&
+                        calendar.get(Calendar.MONTH) == currentMonth
 
-    val filteredAgendaByDay = agendaByDay.mapNotNull { (dayHeader, dayTransactions) ->
+                sameMonth && dayOfMonth in appliedRangeStart..appliedRangeEnd
+            }
 
-        val filteredTransactions = dayTransactions.filter { tx ->
-
-            val transactionDate = runCatching {
-                dateFormatter.parse(tx.dateLabel)
-            }.getOrNull()
-
-            if (transactionDate == null) {
-                false
+            if (matchingTransactions.isNotEmpty()) {
+                dayHeader to matchingTransactions
             } else {
-                val transactionCalendar = Calendar.getInstance().apply {
-                    time = transactionDate
-                }
-
-                transactionCalendar.get(Calendar.YEAR) == currentYear &&
-                        transactionCalendar.get(Calendar.MONTH) == currentMonth &&
-                        transactionCalendar.get(Calendar.DAY_OF_MONTH) in
-                        appliedRangeStart..appliedRangeEnd
+                null
             }
         }
-
-        if (filteredTransactions.isNotEmpty()) {
-            dayHeader to filteredTransactions
-        } else {
-            null
-        }
     }
+
+    val hasUnappliedChanges = rangeStart != appliedRangeStart || rangeEnd != appliedRangeEnd
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
+            .statusBarsPadding()
+            .displayCutoutPadding(),
+        contentPadding = PaddingValues(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
     ) {
-        // App Bar: Large bold page title at top left
+        // App Bar
         item(key = "header") {
             Text(
                 text = "Timeline",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = SpendWiseSpacing.lg,
-                    end = SpendWiseSpacing.lg,
-                    top = SpendWiseSpacing.xl,
-                    bottom = SpendWiseSpacing.xs,
-                ),
+                modifier = Modifier
+                    .padding(
+                        start = SpendWiseSpacing.lg,
+                        end = SpendWiseSpacing.lg,
+                        top = SpendWiseSpacing.xl,
+                        bottom = SpendWiseSpacing.xs,
+                    )
+                    .semantics { heading() },
             )
         }
 
-        // 1. Calendar & Quick Range Presets + Agenda List
-        item(key = "calendar_agenda_card") {
+        // Quick Range Presets (full-width accessible FilterChips)
+        item(key = "range_presets") {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = SpendWiseSpacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
+            ) {
+                items(
+                    items = DateRangePreset.entries,
+                    key = { it.name },
+                ) { preset ->
+                    SpendWiseFilterChip(
+                        label = preset.label,
+                        selected = preset == selectedPreset,
+                        onClick = { updateDateRange(preset) },
+                        semanticsDescription = "Date range preset: ${preset.label}",
+                    )
+                }
+            }
+        }
+
+        // 1. Calendar + Daily Agenda Card
+        item(key = "calendar_card") {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = SpendWiseSpacing.lg),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(SpendWiseSpacing.lg),
+                        .padding(vertical = SpendWiseSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
                 ) {
-                    // Month header + Apply filter button
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
+                    // Calendar Header Row
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SpendWiseSpacing.lg),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = monthTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.semantics { heading() },
                             )
+                            val rangeText = if (rangeStart == rangeEnd) {
+                                "$shortMonth $rangeStart"
+                            } else {
+                                "$shortMonth $rangeStart – $rangeEnd"
+                            }
                             Text(
-                                text = "Selected: $shortMonth $selectedDay · ${selectedPreset.label}",
+                                text = "$rangeText · ${selectedPreset.label}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Spacer(modifier = Modifier.width(SpendWiseSpacing.sm))
                         Button(
                             onClick = {
                                 appliedRangeStart = rangeStart
                                 appliedRangeEnd = rangeEnd
                                 onApplyFilter(selectedPreset)
                             },
-                            modifier = Modifier.height(32.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             shape = CircleShape,
                             contentPadding = PaddingValues(
-                                horizontal = SpendWiseSpacing.md,
-                                vertical = 0.dp
+                                horizontal = SpendWiseSpacing.lg,
+                                vertical = SpendWiseSpacing.sm,
                             ),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = if (hasUnappliedChanges) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                },
+                                contentColor = if (hasUnappliedChanges) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
                             ),
                         ) {
                             Text(
                                 text = "Apply filter",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
 
-                    // Calendar Grid (8/12) + Quick Ranges (4/12)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
-                        verticalAlignment = Alignment.Top,
+                    // Full-Width Calendar Grid (comfortable 48dp touch targets)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SpendWiseSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
                     ) {
-                        // Calendar Grid
-                        Column(
-                            modifier = Modifier.weight(2f),
-                            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                        ) {
-                            val weekdays = listOf("S", "M", "T", "W", "T", "F", "S")
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                weekdays.forEach { day ->
-                                    Text(
-                                        text = day,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                            calendarWeeks.forEach { week ->
-
-                                CalendarWeekRow(
-                                    days = week,
-                                    rangeStart = rangeStart,
-                                    rangeEnd = rangeEnd,
-                                    onDayClick = { day ->
-
-                                        if (selectedPreset != DateRangePreset.CustomRange) {
-                                            rangeStart = day
-                                            rangeEnd = day
-                                        } else {
-                                            rangeStart = minOf(rangeStart, day)
-                                            rangeEnd = maxOf(rangeEnd, day)
-                                        }
-
-                                        selectedDay = day
-                                        selectedPreset = DateRangePreset.CustomRange
-                                    },
+                        val weekdays = listOf(
+                            "S" to "Sunday",
+                            "M" to "Monday",
+                            "T" to "Tuesday",
+                            "W" to "Wednesday",
+                            "T" to "Thursday",
+                            "F" to "Friday",
+                            "S" to "Saturday",
+                        )
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            weekdays.forEach { (abbr, fullName) ->
+                                Text(
+                                    text = abbr,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = SpendWiseSpacing.xs)
+                                        .semantics { contentDescription = fullName },
                                 )
                             }
                         }
-
-                        // Quick Range Presets Column
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                        ) {
-                            DateRangePreset.entries.forEach { preset ->
-                                val isSelected = preset == selectedPreset
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .background(
-                                            if (isSelected) {
-                                                MaterialTheme.colorScheme.secondaryContainer
-                                            } else {
-                                                Color.Transparent
-                                            },
-                                        )
-                                        .clickable {
-                                            updateDateRange(preset)
-                                        }
-                                        .padding(
-                                            horizontal = SpendWiseSpacing.sm,
-                                            vertical = SpendWiseSpacing.xs,
-                                        ),
-                                ) {
-                                    Text(
-                                        text = preset.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
+                        calendarWeeks.forEach { week ->
+                            CalendarWeekRow(
+                                days = week,
+                                monthName = monthNameOnly,
+                                todayDay = currentDay,
+                                rangeStart = rangeStart,
+                                rangeEnd = rangeEnd,
+                                onDayClick = { day ->
+                                    if (selectedPreset != DateRangePreset.CustomRange) {
+                                        rangeStart = day
+                                        rangeEnd = day
+                                    } else {
+                                        rangeStart = minOf(rangeStart, day)
+                                        rangeEnd = maxOf(rangeEnd, day)
+                                    }
+                                    selectedDay = day
+                                    selectedPreset = DateRangePreset.CustomRange
+                                },
+                            )
                         }
                     }
 
                     HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
                     // Agenda List Grouped by Day
-                    Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
+                    ) {
                         if (filteredAgendaByDay.isEmpty()) {
                             Text(
                                 text = "No transactions in the selected date range.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = SpendWiseSpacing.sm),
                             )
                         }
                         filteredAgendaByDay.forEach { (dayHeader, dayTransactions) ->
                             Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs)) {
                                 Text(
                                     text = dayHeader,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .padding(top = SpendWiseSpacing.xs)
+                                        .semantics { heading() },
                                 )
                                 dayTransactions.forEach { tx ->
+                                    val amountColor = if (tx.isIncome) {
+                                        extendedColors.success
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .heightIn(min = 56.dp)
                                             .clip(MaterialTheme.shapes.small)
                                             .clickable { onTransactionClick(tx) }
-                                            .padding(vertical = SpendWiseSpacing.xs),
+                                            .padding(
+                                                horizontal = SpendWiseSpacing.sm,
+                                                vertical = SpendWiseSpacing.sm,
+                                            )
+                                            .semantics(mergeDescendants = true) {},
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
                                             Text(
                                                 text = tx.merchant,
                                                 style = MaterialTheme.typography.titleSmall,
@@ -419,7 +417,8 @@ fun TimelineScreen(
                                         Text(
                                             text = formatSignedCurrency(tx.amount),
                                             style = MaterialTheme.typography.titleSmall.tabularNums(),
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            color = amountColor,
+                                            maxLines = 1,
                                         )
                                     }
                                 }
@@ -430,30 +429,29 @@ fun TimelineScreen(
             }
         }
 
-        // 2. Upcoming Recurring Bills
-        item(key = "recurring_bills") {
-            Column(
+        // 2. Upcoming Recurring Bills Header
+        item(key = "recurring_bills_header") {
+            SpendWiseSectionHeader(
+                title = "Upcoming Recurring Bills",
+                countBadge = recurringBills.size,
+                actionLabel = "Manage",
+                actionIcon = SpendWiseIcons.ChevronRight,
+                onActionClick = onManageRecurringBills,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .padding(top = SpendWiseSpacing.sm)
                     .padding(horizontal = SpendWiseSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
-            ) {
-                SpendWiseSectionHeader(
-                    title = "Upcoming Recurring Bills",
-                    countBadge = recurringBills.size,
-                    actionLabel = "Manage",
-                    actionIcon = SpendWiseIcons.ChevronRight,
-                    onActionClick = onManageRecurringBills,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
-                    recurringBills.forEach { bill ->
-                        RecurringBillRowCard(
-                            bill = bill,
-                            onClick = onManageRecurringBills,
-                        )
-                    }
-                }
-            }
+            )
+        }
+
+        items(
+            items = recurringBills,
+            key = { it.id },
+        ) { bill ->
+            RecurringBillRowCard(
+                bill = bill,
+                onClick = onManageRecurringBills,
+                modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
+            )
         }
     }
 }
@@ -461,17 +459,20 @@ fun TimelineScreen(
 @Composable
 private fun CalendarWeekRow(
     days: List<Int>,
+    monthName: String,
+    todayDay: Int,
     rangeStart: Int,
     rangeEnd: Int,
     onDayClick: (Int) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         days.forEach { rawDay ->
-            val isPrevMonth = rawDay <= 0
+            val isEmptyCell = rawDay <= 0
             val day = kotlin.math.abs(rawDay)
-            val isStart = !isPrevMonth && day == rangeStart
-            val isEnd = !isPrevMonth && day == rangeEnd
-            val isInRange = !isPrevMonth && day in rangeStart..rangeEnd
+            val isStart = !isEmptyCell && day == rangeStart
+            val isEnd = !isEmptyCell && day == rangeEnd
+            val isInRange = !isEmptyCell && day in rangeStart..rangeEnd
+            val isToday = !isEmptyCell && day == todayDay
 
             val bgColor = when {
                 isStart || isEnd -> MaterialTheme.colorScheme.primary
@@ -479,7 +480,7 @@ private fun CalendarWeekRow(
                 else -> Color.Transparent
             }
             val textColor = when {
-                isPrevMonth -> MaterialTheme.colorScheme.outline
+                isEmptyCell -> Color.Transparent
                 isStart || isEnd -> MaterialTheme.colorScheme.onPrimary
                 isInRange -> MaterialTheme.colorScheme.onPrimaryContainer
                 else -> MaterialTheme.colorScheme.onSurface
@@ -491,29 +492,58 @@ private fun CalendarWeekRow(
                 else -> RectangleShape
             }
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(shape)
-                    .background(bgColor)
-                    .then(
-                        if (!isPrevMonth) {
-                            Modifier.clickable { onDayClick(day) }
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(vertical = SpendWiseSpacing.xs),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (rawDay == 0) "" else day.toString(),
-                    style = MaterialTheme.typography.bodySmall.tabularNums().copy(
-                        fontWeight = if (isStart || isEnd) FontWeight.Medium else FontWeight.Normal,
-                    ),
-                    color = textColor,
-                    textAlign = TextAlign.Center,
+            if (isEmptyCell) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clearAndSetSemantics {},
                 )
+            } else {
+                val statusLabel = when {
+                    isStart && isEnd -> "$monthName $day"
+                    isStart -> "$monthName $day, range start"
+                    isEnd -> "$monthName $day, range end"
+                    else -> "$monthName $day"
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(shape)
+                        .background(bgColor)
+                        .then(
+                            if (isToday && !isStart && !isEnd) {
+                                Modifier.border(
+                                    width = 1.5.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable { onDayClick(day) }
+                        .semantics {
+                            contentDescription = statusLabel
+                            selected = isInRange
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = day.toString(),
+                        style = MaterialTheme.typography.bodyMedium.tabularNums().copy(
+                            fontWeight = when {
+                                isStart || isEnd || isToday -> FontWeight.SemiBold
+                                isInRange -> FontWeight.Medium
+                                else -> FontWeight.Normal
+                            },
+                        ),
+                        color = textColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -527,7 +557,10 @@ private fun RecurringBillRowCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
@@ -547,7 +580,8 @@ private fun RecurringBillRowCard(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -555,7 +589,10 @@ private fun RecurringBillRowCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = bill.name,
                         style = MaterialTheme.typography.titleSmall,

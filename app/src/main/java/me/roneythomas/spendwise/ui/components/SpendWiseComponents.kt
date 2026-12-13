@@ -4,30 +4,46 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,13 +60,19 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseTab
 import me.roneythomas.spendwise.data.Transaction
+import me.roneythomas.spendwise.data.formatCurrency
 import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
+import me.roneythomas.spendwise.ui.theme.SpendWiseExtendedColors
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
@@ -61,75 +83,48 @@ fun SpendWiseBottomNavBar(
     onSelectTab: (SpendWiseTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(80.dp)
-                    .padding(horizontal = SpendWiseSpacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SpendWiseTab.entries.forEach { tab ->
-                    val isSelected = tab == selectedTab
-                    val icon = when (tab) {
-                        SpendWiseTab.Feed -> if (isSelected) SpendWiseIcons.ReceiptLongFilled else SpendWiseIcons.ReceiptLong
-                        SpendWiseTab.Summary -> SpendWiseIcons.DonutSmall
-                        SpendWiseTab.Timeline -> SpendWiseIcons.CalendarMonth
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelectTab(tab) }
-                            .padding(vertical = SpendWiseSpacing.sm),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 64.dp, height = 32.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else {
-                                        Color.Transparent
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.label,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+        ) {
+            SpendWiseTab.entries.forEach { tab ->
+                val isSelected = tab == selectedTab
+                val icon = when (tab) {
+                    SpendWiseTab.Feed -> if (isSelected) SpendWiseIcons.ReceiptLongFilled else SpendWiseIcons.ReceiptLong
+                    SpendWiseTab.Summary -> SpendWiseIcons.DonutSmall
+                    SpendWiseTab.Timeline -> SpendWiseIcons.CalendarMonth
+                }
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    label = {
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                }
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
             }
         }
     }
@@ -142,7 +137,7 @@ fun SpendWiseFab(
 ) {
     FloatingActionButton(
         onClick = onClick,
-        modifier = modifier.size(56.dp),
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -153,7 +148,7 @@ fun SpendWiseFab(
     ) {
         Icon(
             imageVector = SpendWiseIcons.Add,
-            contentDescription = "Add Expense",
+            contentDescription = "Add expense",
             modifier = Modifier.size(24.dp),
         )
     }
@@ -165,46 +160,52 @@ fun SpendWiseFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    semanticsDescription: String? = null,
 ) {
-    val containerColor = if (selected) {
-        MaterialTheme.colorScheme.secondaryContainer
+    val chipModifier = if (semanticsDescription != null) {
+        modifier.semantics { contentDescription = semanticsDescription }
     } else {
-        MaterialTheme.colorScheme.surface
+        modifier
     }
-    val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
-    Surface(
+    FilterChip(
+        selected = selected,
         onClick = onClick,
-        modifier = modifier.height(32.dp),
-        shape = MaterialTheme.shapes.small,
-        color = containerColor,
-        contentColor = contentColor,
-        border = border,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = SpendWiseSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-        ) {
-            if (selected) {
+        modifier = chipModifier,
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = if (selected) {
+            {
                 Icon(
                     imageVector = SpendWiseIcons.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
-        }
-    }
+        } else {
+            null
+        },
+        shape = MaterialTheme.shapes.small,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = Color.Transparent,
+        ),
+    )
 }
 
 @Composable
@@ -217,11 +218,14 @@ fun SpendWiseSectionHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
         ) {
@@ -229,13 +233,18 @@ fun SpendWiseSectionHeader(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
             )
             if (countBadge != null) {
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = SpendWiseSpacing.sm, vertical = SpendWiseSpacing.xs),
+                        .padding(horizontal = SpendWiseSpacing.sm, vertical = 2.dp),
                 ) {
                     Text(
                         text = countBadge.toString(),
@@ -246,13 +255,13 @@ fun SpendWiseSectionHeader(
             }
         }
         if (actionLabel != null && onActionClick != null) {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(onClick = onActionClick)
-                    .padding(horizontal = SpendWiseSpacing.xs, vertical = SpendWiseSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
+            TextButton(
+                onClick = onActionClick,
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(
+                    horizontal = SpendWiseSpacing.sm,
+                    vertical = SpendWiseSpacing.xs,
+                ),
             ) {
                 Text(
                     text = actionLabel,
@@ -260,6 +269,7 @@ fun SpendWiseSectionHeader(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (actionIcon != null) {
+                    Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
                     Icon(
                         imageVector = actionIcon,
                         contentDescription = null,
@@ -273,6 +283,179 @@ fun SpendWiseSectionHeader(
 }
 
 @Composable
+fun budgetUsedSemanticColor(
+    usedPercent: Double,
+    extendedColors: SpendWiseExtendedColors = SpendWiseThemeTokens.extendedColors,
+): Color = when {
+    usedPercent >= 90.0 -> MaterialTheme.colorScheme.error
+    usedPercent >= 70.0 -> extendedColors.warning
+    else -> extendedColors.success
+}
+
+@Composable
+fun budgetRemainingSemanticColor(
+    remainingPercent: Double,
+    extendedColors: SpendWiseExtendedColors = SpendWiseThemeTokens.extendedColors,
+): Color = when {
+    remainingPercent <= 10.0 -> MaterialTheme.colorScheme.error
+    remainingPercent <= 30.0 -> extendedColors.warning
+    else -> extendedColors.success
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BudgetHeroCard(
+    title: String,
+    amount: Double,
+    budget: Double,
+    usedPercent: Double,
+    modifier: Modifier = Modifier,
+) {
+    val statusColor = budgetUsedSemanticColor(usedPercent)
+    val clampedProgress = (usedPercent / 100.0).toFloat().coerceIn(0f, 1f)
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpendWiseSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "of ${formatCurrency(budget)} budget",
+                    style = MaterialTheme.typography.labelMedium.tabularNums(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Text(
+                text = formatCurrency(amount),
+                style = MaterialTheme.typography.headlineMedium.tabularNums(),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs)) {
+                LinearProgressIndicator(
+                    progress = { clampedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(CircleShape),
+                    color = statusColor,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "%.1f%%".format(usedPercent),
+                        style = MaterialTheme.typography.labelMedium.tabularNums(),
+                        color = statusColor,
+                    )
+                    Text(
+                        text = "of monthly budget used",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BudgetMetricCard(
+    title: String,
+    value: String,
+    percentText: String,
+    percentColor: Color,
+    subtitle: String,
+    accentProgress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpendWiseSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = percentText,
+                    style = MaterialTheme.typography.labelSmall.tabularNums(),
+                    color = percentColor,
+                )
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.tabularNums(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            LinearProgressIndicator(
+                progress = { accentProgress.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape),
+                color = percentColor,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
+    }
+}
+
+@Composable
 fun SparklineCanvas(
     points: List<Pair<Float, Float>>,
     viewBoxWidth: Float,
@@ -281,7 +464,7 @@ fun SparklineCanvas(
     modifier: Modifier = Modifier,
     strokeWidth: Dp = 2.dp,
 ) {
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier.clearAndSetSemantics {}) {
         if (points.size < 2) return@Canvas
         val scaleX = size.width / viewBoxWidth
         val scaleY = size.height / viewBoxHeight
@@ -324,14 +507,17 @@ fun TransactionRowCard(
 
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(SpendWiseSpacing.md),
+                .padding(horizontal = SpendWiseSpacing.md, vertical = SpendWiseSpacing.md),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -344,7 +530,8 @@ fun TransactionRowCard(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(badgeBg),
+                        .background(badgeBg)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -352,7 +539,10 @@ fun TransactionRowCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = transaction.merchant,
                         style = MaterialTheme.typography.titleSmall,
@@ -395,7 +585,8 @@ fun SpendWiseAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .border(1.dp, outlineVariant, CircleShape),
+            .border(1.dp, outlineVariant, CircleShape)
+            .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
@@ -408,13 +599,11 @@ fun SpendWiseAvatar(
             )
             val cx = this.size.width / 2f
             val cy = this.size.height / 2f
-            // Head
             drawCircle(
                 color = onPrimaryContainer.copy(alpha = 0.9f),
                 radius = this.size.minDimension * 0.17f,
                 center = Offset(cx, cy - this.size.minDimension * 0.10f),
             )
-            // Shoulders arc
             drawCircle(
                 color = primary.copy(alpha = 0.85f),
                 radius = this.size.minDimension * 0.34f,
@@ -424,6 +613,7 @@ fun SpendWiseAvatar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpendWiseDropdownField(
     label: String,
@@ -435,82 +625,55 @@ fun SpendWiseDropdownField(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Column(
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            supportingText = { Text(helperText) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Surface(
-                onClick = { expanded = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = MaterialTheme.shapes.extraSmall,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(
-                    width = if (expanded) 1.5.dp else 1.dp,
-                    color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                ),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = SpendWiseSpacing.lg),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Icon(
-                        imageVector = SpendWiseIcons.KeyboardArrowDown,
-                        contentDescription = "Select $label",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = option,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (option == value) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            )
-                        },
-                        onClick = {
-                            onOptionSelected(option)
-                            expanded = false
-                        },
-                        contentPadding = PaddingValues(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.sm),
-                    )
-                }
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (option == value) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    onClick = {
+                        onOptionSelected(option)
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
             }
         }
-        Text(
-            text = helperText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -523,20 +686,65 @@ fun SpendWiseIconActionButton(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     border: BorderStroke? = null,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.size(40.dp),
-        shape = CircleShape,
-        color = Color.Transparent,
-        border = border,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+    val buttonModifier = if (border != null) {
+        modifier
+            .size(48.dp)
+            .border(border, CircleShape)
+    } else {
+        modifier.size(48.dp)
     }
+    IconButton(
+        onClick = onClick,
+        modifier = buttonModifier,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+fun SpendWiseDeleteConfirmationDialog(
+    merchantName: String,
+    formattedAmount: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = "Delete transaction?",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        text = {
+            Text(
+                text = "This will remove $merchantName ($formattedAmount) from your transaction history. You can undo right after deleting.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) {
+                Text("Delete")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }

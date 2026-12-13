@@ -2,31 +2,35 @@ package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,26 +38,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
 import me.roneythomas.spendwise.data.formatCurrency
+import me.roneythomas.spendwise.data.formatSignedCurrency
+import me.roneythomas.spendwise.ui.components.SpendWiseDeleteConfirmationDialog
 import me.roneythomas.spendwise.ui.components.SpendWiseDropdownField
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
+import me.roneythomas.spendwise.ui.components.budgetRemainingSemanticColor
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
-import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.util.Locale
 import kotlin.math.abs
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditTransactionScreen(
     transaction: Transaction,
@@ -66,9 +75,13 @@ fun EditTransactionScreen(
     modifier: Modifier = Modifier,
 ) {
     var merchant by remember(transaction.id) { mutableStateOf(transaction.merchant) }
+    var merchantError by remember(transaction.id) { mutableStateOf(false) }
+
     var amountText by remember(transaction.id) {
         mutableStateOf(String.format(Locale.US, "%.2f", abs(transaction.amount)))
     }
+    var amountError by remember(transaction.id) { mutableStateOf(false) }
+
     var category by remember(transaction.id) {
         mutableStateOf(
             if (transaction.category in SpendWiseSampleData.categories) {
@@ -88,121 +101,170 @@ fun EditTransactionScreen(
         )
     }
 
-    val extendedColors = SpendWiseThemeTokens.extendedColors
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // Live projected budget impact based on edited values
+    val parsedAmount = amountText.toDoubleOrNull()
+    val oldExpenseContribution = if (transaction.amount < 0) abs(transaction.amount) else 0.0
+    val newExpenseContribution = if (category.equals("Income", ignoreCase = true)) {
+        0.0
+    } else {
+        parsedAmount ?: oldExpenseContribution
+    }
+    val projectedSpend = (monthlySpend - oldExpenseContribution + newExpenseContribution).coerceAtLeast(0.0)
+    val projectedRemaining = if (parsedAmount == null && category == transaction.category) {
+        remainingBudget
+    } else {
+        (monthlyBudget - projectedSpend).coerceAtLeast(0.0)
+    }
+    val projectedRemainingPercent = if (monthlyBudget > 0) {
+        (projectedRemaining / monthlyBudget * 100.0).coerceIn(0.0, 100.0)
+    } else {
+        0.0
+    }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    )
+
+    if (showDeleteDialog) {
+        SpendWiseDeleteConfirmationDialog(
+            merchantName = transaction.merchant,
+            formattedAmount = formatSignedCurrency(transaction.amount),
+            onConfirm = {
+                showDeleteDialog = false
+                onDelete()
+            },
+            onDismiss = { showDeleteDialog = false },
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 104.dp),
+            .displayCutoutPadding()
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
-        // App Bar: No trailing controls
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = SpendWiseSpacing.lg,
-                    end = SpendWiseSpacing.lg,
-                    top = SpendWiseSpacing.lg,
-                    bottom = SpendWiseSpacing.md,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
-        ) {
-            SpendWiseIconActionButton(
-                icon = SpendWiseIcons.ArrowBack,
-                contentDescription = "Back",
-                onClick = onBack,
-            )
-            Text(
-                text = "Edit Transaction",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Edit Transaction",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            },
+            navigationIcon = {
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.ArrowBack,
+                    contentDescription = "Navigate back",
+                    onClick = onBack,
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SpendWiseSpacing.lg),
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SpendWiseSpacing.lg)
+                .padding(top = SpendWiseSpacing.sm, bottom = SpendWiseSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
         ) {
-            // 1. Property List: Monthly Budget Summary
-            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
-                Text(
-                    text = "Monthly Budget Summary",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        BudgetSummaryRow("Monthly Budget", formatCurrency(monthlyBudget), tabular = true)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        BudgetSummaryRow("Total Spent", formatCurrency(monthlySpend), tabular = true)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        BudgetSummaryRow(
-                            label = "Remaining Budget",
-                            value = formatCurrency(remainingBudget),
-                            valueColor = extendedColors.success,
-                            tabular = true,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        BudgetSummaryRow("Top Spending Category", "Groceries")
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        BudgetSummaryRow("Primary Account", "Credit Card")
-                    }
-                }
-            }
-
-            // 2. Form: Edit Transaction
+            // 1. Primary Task First: Edit Transaction Form
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(SpendWiseSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
                 ) {
                     Text(
-                        text = "Edit Transaction",
+                        text = "Transaction Details",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
                     )
 
-                    EditOutlinedInputField(
-                        label = "Merchant",
+                    OutlinedTextField(
                         value = merchant,
-                        onValueChange = { merchant = it },
-                        helperText = "Specify where money was spent",
+                        onValueChange = {
+                            merchant = it
+                            merchantError = false
+                        },
+                        singleLine = true,
+                        isError = merchantError,
+                        label = { Text("Merchant") },
+                        supportingText = {
+                            Text(
+                                text = if (merchantError) {
+                                    "Enter a merchant name"
+                                } else {
+                                    "Where money was spent or received"
+                                },
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next,
+                        ),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
-                    EditOutlinedInputField(
-                        label = "Amount",
+                    OutlinedTextField(
                         value = amountText,
                         onValueChange = { input ->
-                            if (input.all { it.isDigit() || it == '.' }) {
+                            if (input.count { it == '.' } <= 1 && input.all { it.isDigit() || it == '.' }) {
                                 amountText = input
+                                amountError = false
                             }
                         },
-                        helperText = "Adjust total spent",
-                        leadingPrefix = "$",
-                        keyboardType = KeyboardType.Decimal,
-                        tabularNums = true,
+                        singleLine = true,
+                        isError = amountError,
+                        label = { Text("Amount") },
+                        prefix = {
+                            Text(
+                                text = "$",
+                                style = MaterialTheme.typography.bodyLarge.tabularNums(),
+                            )
+                        },
+                        supportingText = {
+                            Text(
+                                text = if (amountError) {
+                                    "Enter a valid amount greater than 0"
+                                } else {
+                                    "Transaction total"
+                                },
+                            )
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge.tabularNums(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     SpendWiseDropdownField(
                         label = "Category",
                         value = category,
-                        options = SpendWiseSampleData.categories.filterNot { it == "Income" },
+                        options = SpendWiseSampleData.categories,
                         helperText = "Categorize for monthly limits",
                         onOptionSelected = { category = it },
                     )
@@ -217,43 +279,61 @@ fun EditTransactionScreen(
                 }
             }
 
-            // 3. Action Bar: sits in the flow, buttons sized to content, right aligned
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = SpendWiseSpacing.sm),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
+            // 2. Secondary Context: Live Budget Impact
+            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
+                Text(
+                    text = "Monthly Budget Impact",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 ) {
-                    SpendWiseIconActionButton(
-                        icon = SpendWiseIcons.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        onClick = onBack,
-                    )
-                    Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
-                    Text(
-                        text = formatCurrency(monthlySpend),
-                        style = MaterialTheme.typography.titleSmall.tabularNums(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        BudgetSummaryRow("Monthly Budget", formatCurrency(monthlyBudget), tabular = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        BudgetSummaryRow("Projected Spent", formatCurrency(projectedSpend), tabular = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        BudgetSummaryRow(
+                            label = "Projected Remaining",
+                            value = formatCurrency(projectedRemaining),
+                            valueColor = budgetRemainingSemanticColor(projectedRemainingPercent),
+                            tabular = true,
+                        )
+                    }
                 }
+            }
+        }
 
+        // 3. Clean Sticky Bottom Action Bar (no duplicate Back button)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(
-                        onClick = onDelete,
-                        modifier = Modifier.height(40.dp),
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
                         shape = CircleShape,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                        contentPadding = PaddingValues(horizontal = SpendWiseSpacing.md, vertical = 0.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = SpendWiseSpacing.md,
+                            vertical = SpendWiseSpacing.sm,
+                        ),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),
@@ -265,24 +345,34 @@ fun EditTransactionScreen(
                     }
                     Button(
                         onClick = {
-                            val parsed = amountText.toDoubleOrNull() ?: abs(transaction.amount)
-                            onSave(
-                                merchant.ifBlank { transaction.merchant },
-                                parsed,
-                                category,
-                                paymentMethod,
-                            )
+                            val trimmedMerchant = merchant.trim()
+                            val parsed = amountText.toDoubleOrNull()
+                            merchantError = trimmedMerchant.isEmpty()
+                            amountError = parsed == null || !parsed.isFinite() || parsed <= 0.0
+                            if (!merchantError && !amountError && parsed != null) {
+                                onSave(
+                                    trimmedMerchant,
+                                    parsed,
+                                    category,
+                                    paymentMethod,
+                                )
+                            }
                         },
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .heightIn(min = 48.dp),
                         shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = SpendWiseSpacing.lg, vertical = 0.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = SpendWiseSpacing.lg,
+                            vertical = SpendWiseSpacing.sm,
+                        ),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                     ) {
                         Text(
-                            text = "Save Transaction",
+                            text = "Save Changes",
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
@@ -307,7 +397,8 @@ private fun BudgetSummaryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.md),
+            .padding(horizontal = SpendWiseSpacing.lg, vertical = SpendWiseSpacing.md)
+            .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -316,75 +407,12 @@ private fun BudgetSummaryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
         Text(
             text = value,
             style = valueStyle,
             color = valueColor,
-        )
-    }
-}
-
-@Composable
-private fun EditOutlinedInputField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    helperText: String,
-    leadingPrefix: String? = null,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    tabularNums: Boolean = false,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val textStyle = if (tabularNums) {
-        MaterialTheme.typography.bodyLarge.tabularNums()
-    } else {
-        MaterialTheme.typography.bodyLarge
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    width = if (focused) 1.5.dp else 1.dp,
-                    color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    shape = MaterialTheme.shapes.extraSmall,
-                )
-                .padding(horizontal = SpendWiseSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
-        ) {
-            if (leadingPrefix != null) {
-                Text(
-                    text = leadingPrefix,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { focused = it.isFocused },
-            )
-        }
-        Text(
-            text = helperText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
         )
     }
 }

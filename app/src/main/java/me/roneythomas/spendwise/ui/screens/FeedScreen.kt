@@ -1,31 +1,32 @@
 package me.roneythomas.spendwise.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,8 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,15 +55,16 @@ import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
 import me.roneythomas.spendwise.data.formatCurrency
 import me.roneythomas.spendwise.data.formatSignedCurrency
-import me.roneythomas.spendwise.ui.components.SparklineCanvas
+import me.roneythomas.spendwise.ui.components.BudgetHeroCard
+import me.roneythomas.spendwise.ui.components.BudgetMetricCard
 import me.roneythomas.spendwise.ui.components.SpendWiseAvatar
 import me.roneythomas.spendwise.ui.components.SpendWiseFilterChip
 import me.roneythomas.spendwise.ui.components.SpendWiseSectionHeader
 import me.roneythomas.spendwise.ui.components.TransactionRowCard
+import me.roneythomas.spendwise.ui.components.budgetRemainingSemanticColor
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
-import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
 @Composable
@@ -70,22 +78,20 @@ fun FeedScreen(
     selectedFilter: String,
     onSearchQueryChange: (String) -> Unit,
     onSelectFilter: (String) -> Unit,
+    onResetFilters: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
     onSeeAllTransactions: () -> Unit,
     onManageAccounts: () -> Unit,
-    onOpenEmptyState: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val extendedColors = SpendWiseThemeTokens.extendedColors
-    // Calculate dashboard percentages.
     val budgetUsedPercent =
-        monthlySpend / SpendWiseSampleData.MONTHLY_BUDGET * 100
+        (monthlySpend / SpendWiseSampleData.MONTHLY_BUDGET * 100.0).coerceAtLeast(0.0)
 
     val budgetRemainingPercent =
-        remainingBudget / SpendWiseSampleData.MONTHLY_BUDGET * 100
+        (remainingBudget / SpendWiseSampleData.MONTHLY_BUDGET * 100.0).coerceIn(0.0, 100.0)
 
     val groceriesPercent = if (monthlySpend > 0) {
-        groceriesSpend / monthlySpend * 100
+        (groceriesSpend / monthlySpend * 100.0).coerceIn(0.0, 100.0)
     } else {
         0.0
     }
@@ -95,14 +101,13 @@ fun FeedScreen(
             val matchesFilter = when (selectedFilter) {
                 "All" -> true
                 "Subscriptions" -> tx.category.equals("Entertainment", ignoreCase = true) ||
-                        tx.merchant.contains("Subscription", ignoreCase = true)
-
+                    tx.merchant.contains("Subscription", ignoreCase = true)
                 else -> tx.category.equals(selectedFilter, ignoreCase = true)
             }
             val matchesQuery = searchQuery.isBlank() ||
-                    tx.merchant.contains(searchQuery, ignoreCase = true) ||
-                    tx.category.contains(searchQuery, ignoreCase = true) ||
-                    tx.account.contains(searchQuery, ignoreCase = true)
+                tx.merchant.contains(searchQuery, ignoreCase = true) ||
+                tx.category.contains(searchQuery, ignoreCase = true) ||
+                tx.account.contains(searchQuery, ignoreCase = true)
             matchesFilter && matchesQuery
         }
     }
@@ -111,9 +116,10 @@ fun FeedScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.lg),
+            .statusBarsPadding()
+            .displayCutoutPadding(),
+        contentPadding = PaddingValues(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
     ) {
         // App Bar: Personal greeting beside user's avatar
         item(key = "header") {
@@ -133,15 +139,16 @@ fun FeedScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "SpendWise",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = "Good morning, Jordan",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
             }
@@ -158,24 +165,26 @@ fun FeedScreen(
 
         // 2. Filter Chips
         item(key = "filter_chips") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = SpendWiseSpacing.lg),
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = SpendWiseSpacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
             ) {
-                SpendWiseSampleData.feedFilterChips.forEach { chip ->
+                items(
+                    items = SpendWiseSampleData.feedFilterChips,
+                    key = { it },
+                ) { chip ->
                     SpendWiseFilterChip(
                         label = chip,
                         selected = selectedFilter == chip,
                         onClick = { onSelectFilter(chip) },
+                        semanticsDescription = "Filter transactions by $chip",
                     )
                 }
             }
         }
 
-        // 3. Stat Tiles
+        // 3. Budget Overview Tiles
         item(key = "stat_tiles") {
             Column(
                 modifier = Modifier
@@ -183,208 +192,35 @@ fun FeedScreen(
                     .padding(horizontal = SpendWiseSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
             ) {
-                // Tile 1: Monthly Spend
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 1.dp,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(SpendWiseSpacing.lg),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                        ) {
-                            Text(
-                                text = "Monthly Spend",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = formatCurrency(monthlySpend),
-                                style = MaterialTheme.typography.headlineSmall.tabularNums(),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
-                            ) {
-                                Text(
-                                    text = "%.1f%%".format(budgetUsedPercent),
-                                    style = MaterialTheme.typography.labelSmall.tabularNums(),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                                Text(
-                                    text = "of budget used",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
-                        SparklineCanvas(
-                            points = listOf(
-                                2f to 24f,
-                                16f to 20f,
-                                28f to 22f,
-                                42f to 14f,
-                                56f to 16f,
-                                70f to 6f,
-                            ),
-                            viewBoxWidth = 72f,
-                            viewBoxHeight = 32f,
-                            lineColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(width = 72.dp, height = 32.dp),
-                        )
-                    }
-                }
+                BudgetHeroCard(
+                    title = "Monthly Spend",
+                    amount = monthlySpend,
+                    budget = SpendWiseSampleData.MONTHLY_BUDGET,
+                    usedPercent = budgetUsedPercent,
+                )
 
-                // Tiles 2 & 3: 2-column grid
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Max),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
                 ) {
-                    // Tile 2: Remaining Budget
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shadowElevation = 1.dp,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(SpendWiseSpacing.md),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "Remaining Budget",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
-                                    Text(
-                                        text = "%.1f%%".format(budgetRemainingPercent),
-                                        style = MaterialTheme.typography.labelSmall.tabularNums(),
-                                        color = extendedColors.warning,
-                                    )
-                                }
-                                Text(
-                                    text = formatCurrency(remainingBudget),
-                                    style = MaterialTheme.typography.titleLarge.tabularNums(),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "of budget remaining",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(SpendWiseSpacing.sm))
-                            SparklineCanvas(
-                                points = listOf(
-                                    2f to 4f,
-                                    28f to 8f,
-                                    54f to 10f,
-                                    82f to 14f,
-                                    118f to 17f,
-                                ),
-                                viewBoxWidth = 120f,
-                                viewBoxHeight = 20f,
-                                lineColor = extendedColors.warning,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(20.dp),
-                            )
-                        }
-                    }
-
-                    // Tile 3: Groceries Spend
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shadowElevation = 1.dp,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(SpendWiseSpacing.md),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "Groceries Spend",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
-                                    Text(
-                                        text = "%.1f%%".format(groceriesPercent),
-                                        style = MaterialTheme.typography.labelSmall.tabularNums(),
-                                        color = extendedColors.success,
-                                    )
-                                }
-                                Text(
-                                    text = formatCurrency(groceriesSpend),
-                                    style = MaterialTheme.typography.titleLarge.tabularNums(),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "of monthly spending",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(SpendWiseSpacing.sm))
-                            SparklineCanvas(
-                                points = listOf(
-                                    2f to 16f,
-                                    30f to 13f,
-                                    60f to 15f,
-                                    90f to 8f,
-                                    118f to 4f,
-                                ),
-                                viewBoxWidth = 120f,
-                                viewBoxHeight = 20f,
-                                lineColor = extendedColors.success,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(20.dp),
-                            )
-                        }
-                    }
+                    BudgetMetricCard(
+                        title = "Remaining",
+                        value = formatCurrency(remainingBudget),
+                        percentText = "%.0f%%".format(budgetRemainingPercent),
+                        percentColor = budgetRemainingSemanticColor(budgetRemainingPercent),
+                        subtitle = "of budget left",
+                        accentProgress = (budgetRemainingPercent / 100.0).toFloat(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    BudgetMetricCard(
+                        title = "Groceries",
+                        value = formatCurrency(groceriesSpend),
+                        percentText = "%.0f%%".format(groceriesPercent),
+                        percentColor = MaterialTheme.colorScheme.primary,
+                        subtitle = "of monthly spend",
+                        accentProgress = (groceriesPercent / 100.0).toFloat(),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -409,83 +245,85 @@ fun FeedScreen(
                         .padding(horizontal = SpendWiseSpacing.lg),
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(SpendWiseSpacing.lg),
+                            .padding(SpendWiseSpacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
                     ) {
                         Text(
                             text = "No matching transactions",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
-                            text = "Try another filter or inspect the empty transactions state.",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Try clearing your search or selecting a different category.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
-                        Button(
-                            onClick = onOpenEmptyState,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                        ) {
-                            Text(
-                                text = "View Empty State",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                        if (searchQuery.isNotBlank() || selectedFilter != "All") {
+                            Button(
+                                onClick = onResetFilters,
+                                modifier = Modifier
+                                    .padding(top = SpendWiseSpacing.xs)
+                                    .heightIn(min = 48.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                            ) {
+                                Text(
+                                    text = "Reset filters",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
                         }
                     }
                 }
             }
         } else {
-            item(key = "recent_list") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = SpendWiseSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
-                ) {
-                    filteredTransactions.forEach { tx ->
-                        TransactionRowCard(
-                            transaction = tx,
-                            subtitle = "${tx.category} · ${tx.dateLabel} · ${tx.account}",
-                            onClick = { onTransactionClick(tx) },
-                        )
-                    }
-                }
+            items(
+                items = filteredTransactions,
+                key = { it.id },
+            ) { tx ->
+                TransactionRowCard(
+                    transaction = tx,
+                    subtitle = "${tx.category} · ${tx.dateLabel} · ${tx.account}",
+                    onClick = { onTransactionClick(tx) },
+                    modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
+                )
             }
         }
 
-        // 5. Account Balances
-        item(key = "accounts_section") {
-            Column(
+        // 5. Account Balances Header
+        item(key = "accounts_header") {
+            SpendWiseSectionHeader(
+                title = "Account Balances",
+                countBadge = accounts.size,
+                actionLabel = "Manage",
+                actionIcon = SpendWiseIcons.OpenInNew,
+                onActionClick = onManageAccounts,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .padding(top = SpendWiseSpacing.sm)
                     .padding(horizontal = SpendWiseSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
-            ) {
-                SpendWiseSectionHeader(
-                    title = "Account Balances",
-                    countBadge = 2,
-                    actionLabel = "Manage",
-                    actionIcon = SpendWiseIcons.OpenInNew,
-                    onActionClick = onManageAccounts,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm)) {
-                    accounts.forEach { account ->
-                        AccountBalanceRowCard(
-                            account = account,
-                            onClick = onManageAccounts,
-                        )
-                    }
-                }
-            }
+            )
+        }
+
+        items(
+            items = accounts,
+            key = { it.id },
+        ) { account ->
+            AccountBalanceRowCard(
+                account = account,
+                onClick = onManageAccounts,
+                modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
+            )
         }
     }
 }
@@ -497,66 +335,86 @@ private fun FeedSearchBar(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
 
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(
-                width = 1.dp,
-                color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = CircleShape,
-            )
-            .padding(horizontal = SpendWiseSpacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
+            .heightIn(min = 56.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (isFocused) {
+            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        },
     ) {
-        Icon(
-            imageVector = SpendWiseIcons.Search,
-            contentDescription = "Search",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = SpendWiseSpacing.lg,
+                    end = if (query.isNotEmpty()) SpendWiseSpacing.xs else SpendWiseSpacing.lg,
+                    top = SpendWiseSpacing.xs,
+                    bottom = SpendWiseSpacing.xs,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
         ) {
-            if (query.isEmpty()) {
-                Text(
-                    text = "Search merchants or categories",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Icon(
+                imageVector = SpendWiseIcons.Search,
+                contentDescription = null,
+                tint = if (isFocused) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp),
+            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Search merchants, categories, or accounts",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { focusManager.clearFocus() },
+                    ),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .semantics { contentDescription = "Search merchants, categories, or accounts" },
                 )
             }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(horizontal = SpendWiseSpacing.sm, vertical = SpendWiseSpacing.xs),
-        ) {
-            Text(
-                text = "All accounts · 1",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
-            )
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = SpendWiseIcons.Close,
+                        contentDescription = "Clear search",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -575,7 +433,10 @@ private fun AccountBalanceRowCard(
 
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
@@ -595,7 +456,8 @@ private fun AccountBalanceRowCard(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -603,7 +465,10 @@ private fun AccountBalanceRowCard(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = account.name,
                         style = MaterialTheme.typography.titleSmall,
@@ -645,10 +510,10 @@ fun FeedScreenPreview() {
             selectedFilter = "All",
             onSearchQueryChange = {},
             onSelectFilter = {},
+            onResetFilters = {},
             onTransactionClick = {},
             onSeeAllTransactions = {},
             onManageAccounts = {},
-            onOpenEmptyState = {},
         )
     }
 }
