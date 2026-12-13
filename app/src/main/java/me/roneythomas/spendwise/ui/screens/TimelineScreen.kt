@@ -50,6 +50,9 @@ import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.tabularNums
+import java.util.Calendar
+import java.util.Locale
+import java.text.SimpleDateFormat
 
 @Composable
 fun TimelineScreen(
@@ -60,10 +63,141 @@ fun TimelineScreen(
     onManageRecurringBills: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedPreset by remember { mutableStateOf(DateRangePreset.MonthToDate) }
-    var rangeStart by remember { mutableIntStateOf(DateRangePreset.MonthToDate.startDay) }
-    var rangeEnd by remember { mutableIntStateOf(DateRangePreset.MonthToDate.endDay) }
-    var selectedDay by remember { mutableIntStateOf(6) }
+    // Get the current date from the device.
+    val today = Calendar.getInstance()
+    val currentYear = today.get(Calendar.YEAR)
+    val currentMonth = today.get(Calendar.MONTH)
+    val currentDay = today.get(Calendar.DAY_OF_MONTH)
+
+    // Generate the calendar days for the current month.
+    val firstDayOfMonth = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, 1)
+    }
+
+    val daysInMonth = firstDayOfMonth.getActualMaximum(
+        Calendar.DAY_OF_MONTH
+    )
+
+    val firstDayOffset = firstDayOfMonth.get(
+        Calendar.DAY_OF_WEEK
+    ) - Calendar.SUNDAY
+
+    val calendarDays = mutableListOf<Int>()
+
+// Add empty cells before the first day.
+    repeat(firstDayOffset) {
+        calendarDays.add(0)
+    }
+
+// Add all days of the current month.
+    for (day in 1..daysInMonth) {
+        calendarDays.add(day)
+    }
+
+// Complete the last calendar row.
+    while (calendarDays.size % 7 != 0) {
+        calendarDays.add(0)
+    }
+
+    val calendarWeeks = calendarDays.chunked(7)
+
+    // Format the calendar title and month name.
+    val monthTitle = SimpleDateFormat(
+        "MMMM yyyy", Locale.US
+    ).format(today.time)
+
+    val shortMonth = SimpleDateFormat(
+        "MMM", Locale.US
+    ).format(today.time)
+
+    // Initialize the calendar selection.
+    var selectedPreset by remember {
+        mutableStateOf(DateRangePreset.MonthToDate)
+    }
+
+    var rangeStart by remember { mutableIntStateOf(1) }
+    var rangeEnd by remember { mutableIntStateOf(currentDay) }
+    var selectedDay by remember { mutableIntStateOf(currentDay) }
+
+    // Calculate the date range for the selected preset.
+    fun updateDateRange(preset: DateRangePreset) {
+
+        selectedPreset = preset
+
+        when (preset.label.lowercase(Locale.US)) {
+
+            "this week" -> {
+                val dayOfWeek = today.get(Calendar.DAY_OF_WEEK)
+
+                rangeStart = maxOf(
+                    1, currentDay - dayOfWeek + 1
+                )
+
+                rangeEnd = currentDay
+            }
+
+            "last 7 days" -> {
+                rangeStart = maxOf(1, currentDay - 6)
+                rangeEnd = currentDay
+            }
+
+            "month to date" -> {
+                rangeStart = 1
+                rangeEnd = currentDay
+            }
+
+            else -> {
+                // Preserve the manually selected date range.
+            }
+        }
+
+        selectedDay = rangeEnd
+    }
+
+    // Store the applied date range.
+    var appliedRangeStart by remember {
+        mutableIntStateOf(1)
+    }
+
+    var appliedRangeEnd by remember {
+        mutableIntStateOf(currentDay)
+    }
+
+// Filter transactions by the applied date range.
+    val dateFormatter = SimpleDateFormat(
+        "MMM d, yyyy", Locale.US
+    ).apply {
+        isLenient = false
+    }
+
+    val filteredAgendaByDay = agendaByDay.mapNotNull { (dayHeader, dayTransactions) ->
+
+        val filteredTransactions = dayTransactions.filter { tx ->
+
+            val transactionDate = runCatching {
+                dateFormatter.parse(tx.dateLabel)
+            }.getOrNull()
+
+            if (transactionDate == null) {
+                false
+            } else {
+                val transactionCalendar = Calendar.getInstance().apply {
+                    time = transactionDate
+                }
+
+                transactionCalendar.get(Calendar.YEAR) == currentYear &&
+                        transactionCalendar.get(Calendar.MONTH) == currentMonth &&
+                        transactionCalendar.get(Calendar.DAY_OF_MONTH) in
+                        appliedRangeStart..appliedRangeEnd
+            }
+        }
+
+        if (filteredTransactions.isNotEmpty()) {
+            dayHeader to filteredTransactions
+        } else {
+            null
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -111,22 +245,29 @@ fun TimelineScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "December 2026",
+                                text = monthTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Selected: Dec $selectedDay · ${selectedPreset.label}",
+                                text = "Selected: $shortMonth $selectedDay · ${selectedPreset.label}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Spacer(modifier = Modifier.width(SpendWiseSpacing.sm))
                         Button(
-                            onClick = { onApplyFilter(selectedPreset) },
+                            onClick = {
+                                appliedRangeStart = rangeStart
+                                appliedRangeEnd = rangeEnd
+                                onApplyFilter(selectedPreset)
+                            },
                             modifier = Modifier.height(32.dp),
                             shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = SpendWiseSpacing.md, vertical = 0.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = SpendWiseSpacing.md,
+                                vertical = 0.dp
+                            ),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -162,30 +303,27 @@ fun TimelineScreen(
                                     )
                                 }
                             }
-                            val week1 = listOf(-29, -30, 1, 2, 3, 4, 5)
-                            val week2 = listOf(6, 7, 8, 9, 10, 11, 12)
-                            CalendarWeekRow(
-                                days = week1,
-                                rangeStart = rangeStart,
-                                rangeEnd = rangeEnd,
-                                onDayClick = { day ->
-                                    selectedDay = day
-                                    rangeStart = minOf(rangeStart, day)
-                                    rangeEnd = maxOf(rangeStart, day)
-                                    selectedPreset = DateRangePreset.CustomRange
-                                },
-                            )
-                            CalendarWeekRow(
-                                days = week2,
-                                rangeStart = rangeStart,
-                                rangeEnd = rangeEnd,
-                                onDayClick = { day ->
-                                    selectedDay = day
-                                    rangeEnd = day
-                                    if (rangeStart > day) rangeStart = day
-                                    selectedPreset = DateRangePreset.CustomRange
-                                },
-                            )
+                            calendarWeeks.forEach { week ->
+
+                                CalendarWeekRow(
+                                    days = week,
+                                    rangeStart = rangeStart,
+                                    rangeEnd = rangeEnd,
+                                    onDayClick = { day ->
+
+                                        if (selectedPreset != DateRangePreset.CustomRange) {
+                                            rangeStart = day
+                                            rangeEnd = day
+                                        } else {
+                                            rangeStart = minOf(rangeStart, day)
+                                            rangeEnd = maxOf(rangeEnd, day)
+                                        }
+
+                                        selectedDay = day
+                                        selectedPreset = DateRangePreset.CustomRange
+                                    },
+                                )
+                            }
                         }
 
                         // Quick Range Presets Column
@@ -207,10 +345,7 @@ fun TimelineScreen(
                                             },
                                         )
                                         .clickable {
-                                            selectedPreset = preset
-                                            rangeStart = preset.startDay
-                                            rangeEnd = preset.endDay
-                                            selectedDay = preset.endDay
+                                            updateDateRange(preset)
                                         }
                                         .padding(
                                             horizontal = SpendWiseSpacing.sm,
@@ -240,7 +375,14 @@ fun TimelineScreen(
 
                     // Agenda List Grouped by Day
                     Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md)) {
-                        agendaByDay.forEach { (dayHeader, dayTransactions) ->
+                        if (filteredAgendaByDay.isEmpty()) {
+                            Text(
+                                text = "No transactions in the selected date range.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        filteredAgendaByDay.forEach { (dayHeader, dayTransactions) ->
                             Column(verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs)) {
                                 Text(
                                     text = dayHeader,
@@ -298,7 +440,7 @@ fun TimelineScreen(
             ) {
                 SpendWiseSectionHeader(
                     title = "Upcoming Recurring Bills",
-                    countBadge = 4,
+                    countBadge = recurringBills.size,
                     actionLabel = "Manage",
                     actionIcon = SpendWiseIcons.ChevronRight,
                     onActionClick = onManageRecurringBills,
@@ -325,7 +467,7 @@ private fun CalendarWeekRow(
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         days.forEach { rawDay ->
-            val isPrevMonth = rawDay < 0
+            val isPrevMonth = rawDay <= 0
             val day = kotlin.math.abs(rawDay)
             val isStart = !isPrevMonth && day == rangeStart
             val isEnd = !isPrevMonth && day == rangeEnd
@@ -365,7 +507,7 @@ private fun CalendarWeekRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = day.toString(),
+                    text = if (rawDay == 0) "" else day.toString(),
                     style = MaterialTheme.typography.bodySmall.tabularNums().copy(
                         fontWeight = if (isStart || isEnd) FontWeight.Medium else FontWeight.Normal,
                     ),

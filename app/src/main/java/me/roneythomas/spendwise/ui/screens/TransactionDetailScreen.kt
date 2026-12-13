@@ -38,6 +38,7 @@ import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
+import me.roneythomas.spendwise.data.formatSignedCurrency
 
 @Composable
 fun TransactionDetailScreen(
@@ -118,6 +119,12 @@ fun TransactionDetailScreen(
                             Text(
                                 text = transaction.merchant,
                                 style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            // Display the actual transaction amount.
+                            Text(
+                                text = formatSignedCurrency(transaction.amount),
+                                style = MaterialTheme.typography.headlineMedium.tabularNums(),
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
@@ -230,6 +237,12 @@ fun TransactionDetailScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         DetailPropertyRow(
+                            label = "Date",
+                            value = transaction.dateLabel,
+                            valueColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DetailPropertyRow(
                             label = "Account",
                             value = transaction.account,
                             valueColor = MaterialTheme.colorScheme.onSurface,
@@ -258,6 +271,12 @@ fun TransactionDetailScreen(
                             label = "Receipt",
                             value = transaction.receiptLabel,
                             valueColor = MaterialTheme.colorScheme.primary,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DetailPropertyRow(
+                            label = "Notes",
+                            value = transaction.notes.ifBlank { "No notes" },
+                            valueColor = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -363,7 +382,8 @@ private fun DetailPropertyRow(
 fun TransactionDetailScreenPreview() {
     SpendWiseTheme {
         TransactionDetailScreen(
-            transaction = SpendWiseSampleData.initialTransactions.first().copy(account = "Checking"),
+            transaction = SpendWiseSampleData.initialTransactions.first()
+                .copy(account = "Checking"),
             monthlySpend = SpendWiseSampleData.BASE_MONTHLY_SPEND,
             remainingBudget = SpendWiseSampleData.MONTHLY_BUDGET - SpendWiseSampleData.BASE_MONTHLY_SPEND,
             onBack = {},

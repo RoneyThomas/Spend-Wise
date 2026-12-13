@@ -77,18 +77,32 @@ fun FeedScreen(
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = SpendWiseThemeTokens.extendedColors
+    // Calculate dashboard percentages.
+    val budgetUsedPercent =
+        monthlySpend / SpendWiseSampleData.MONTHLY_BUDGET * 100
+
+    val budgetRemainingPercent =
+        remainingBudget / SpendWiseSampleData.MONTHLY_BUDGET * 100
+
+    val groceriesPercent = if (monthlySpend > 0) {
+        groceriesSpend / monthlySpend * 100
+    } else {
+        0.0
+    }
+
     val filteredTransactions = remember(transactions, searchQuery, selectedFilter) {
         transactions.filter { tx ->
             val matchesFilter = when (selectedFilter) {
                 "All" -> true
                 "Subscriptions" -> tx.category.equals("Entertainment", ignoreCase = true) ||
-                    tx.merchant.contains("Subscription", ignoreCase = true)
+                        tx.merchant.contains("Subscription", ignoreCase = true)
+
                 else -> tx.category.equals(selectedFilter, ignoreCase = true)
             }
             val matchesQuery = searchQuery.isBlank() ||
-                tx.merchant.contains(searchQuery, ignoreCase = true) ||
-                tx.category.contains(searchQuery, ignoreCase = true) ||
-                tx.account.contains(searchQuery, ignoreCase = true)
+                    tx.merchant.contains(searchQuery, ignoreCase = true) ||
+                    tx.category.contains(searchQuery, ignoreCase = true) ||
+                    tx.account.contains(searchQuery, ignoreCase = true)
             matchesFilter && matchesQuery
         }
     }
@@ -202,12 +216,12 @@ fun FeedScreen(
                                 horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
                             ) {
                                 Text(
-                                    text = "+4.2%",
+                                    text = "%.1f%%".format(budgetUsedPercent),
                                     style = MaterialTheme.typography.labelSmall.tabularNums(),
                                     color = MaterialTheme.colorScheme.error,
                                 )
                                 Text(
-                                    text = "vs last month · of $4,500.00",
+                                    text = "of budget used",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -271,7 +285,7 @@ fun FeedScreen(
                                     )
                                     Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
                                     Text(
-                                        text = "-12.5%",
+                                        text = "%.1f%%".format(budgetRemainingPercent),
                                         style = MaterialTheme.typography.labelSmall.tabularNums(),
                                         color = extendedColors.warning,
                                     )
@@ -282,7 +296,7 @@ fun FeedScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "vs last month · budget left",
+                                    text = "of budget remaining",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -337,7 +351,7 @@ fun FeedScreen(
                                     )
                                     Spacer(modifier = Modifier.width(SpendWiseSpacing.xs))
                                     Text(
-                                        text = "+8.1%",
+                                        text = "%.1f%%".format(groceriesPercent),
                                         style = MaterialTheme.typography.labelSmall.tabularNums(),
                                         color = extendedColors.success,
                                     )
@@ -348,7 +362,7 @@ fun FeedScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "top category · monthly total",
+                                    text = "of monthly spending",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -379,11 +393,7 @@ fun FeedScreen(
         item(key = "recent_header") {
             SpendWiseSectionHeader(
                 title = "Recent Transactions",
-                countBadge = if (selectedFilter == "All" && searchQuery.isBlank()) {
-                    24 + (transactions.size - SpendWiseSampleData.initialTransactions.size)
-                } else {
-                    filteredTransactions.size
-                },
+                countBadge = filteredTransactions.size,
                 actionLabel = "See all",
                 actionIcon = SpendWiseIcons.ChevronRight,
                 onActionClick = onSeeAllTransactions,
