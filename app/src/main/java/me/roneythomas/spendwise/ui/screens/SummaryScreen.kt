@@ -52,6 +52,9 @@ import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
 import me.roneythomas.spendwise.ui.theme.tabularNums
+import kotlin.compareTo
+import kotlin.div
+import kotlin.times
 
 @Composable
 fun SummaryScreen(
@@ -67,6 +70,19 @@ fun SummaryScreen(
 ) {
     var selectedFilter by remember { mutableStateOf("All") }
     val extendedColors = SpendWiseThemeTokens.extendedColors
+
+    // Calculate dashboard percentages.
+    val budgetUsedPercent =
+        monthlySpend / SpendWiseSampleData.MONTHLY_BUDGET * 100
+
+    val budgetRemainingPercent =
+        remainingBudget / SpendWiseSampleData.MONTHLY_BUDGET * 100
+
+    val groceriesPercent = if (monthlySpend > 0) {
+        groceriesSpend / monthlySpend * 100
+    } else {
+        0.0
+    }
 
     val filteredTransactions = remember(recentTransactions, selectedFilter) {
         if (selectedFilter == "All") {
@@ -166,12 +182,12 @@ fun SummaryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.xs),
                             ) {
                                 Text(
-                                    text = "-4.2%",
+                                    text = "%.1f%%".format(budgetUsedPercent),
                                     style = MaterialTheme.typography.labelSmall.tabularNums(),
                                     color = extendedColors.success,
                                 )
                                 Text(
-                                    text = "vs last month · of $4,500.00 budget",
+                                    text = "of budget used",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -230,7 +246,7 @@ fun SummaryScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
-                                        text = "+12%",
+                                        text = "%.1f%%".format(budgetRemainingPercent),
                                         style = MaterialTheme.typography.labelSmall.tabularNums(),
                                         color = extendedColors.success,
                                     )
@@ -241,7 +257,7 @@ fun SummaryScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "vs November · safe-to-spend",
+                                    text = "of budget remaining",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -292,7 +308,7 @@ fun SummaryScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
-                                        text = "+6.5%",
+                                        text = "%.1f%%".format(groceriesPercent),
                                         style = MaterialTheme.typography.labelSmall.tabularNums(),
                                         color = extendedColors.warning,
                                     )
@@ -303,7 +319,7 @@ fun SummaryScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "top category · of monthly total",
+                                    text = "of monthly spending",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -348,7 +364,7 @@ fun SummaryScreen(
             ) {
                 SpendWiseSectionHeader(
                     title = "Recent Transactions",
-                    countBadge = 38,
+                    countBadge = filteredTransactions.size,
                     actionLabel = "See all",
                     actionIcon = SpendWiseIcons.ChevronRight,
                     onActionClick = onSeeAllTransactions,
@@ -381,7 +397,6 @@ private fun MonthlyCashFlowCard(
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = SpendWiseThemeTokens.extendedColors
-
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,

@@ -42,6 +42,10 @@ import me.roneythomas.spendwise.ui.screens.TimelineScreen
 import me.roneythomas.spendwise.ui.screens.TransactionDetailScreen
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import kotlin.math.abs
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.Date
+import me.roneythomas.spendwise.data.CashFlowBar
 
 private val SurfaceEnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -55,8 +59,6 @@ fun SpendWiseApp(
     val activities = remember {
         mutableStateListOf<ActivityEvent>().apply { addAll(SpendWiseSampleData.recentActivities) }
     }
-    var monthlySpend by remember { mutableDoubleStateOf(SpendWiseSampleData.BASE_MONTHLY_SPEND) }
-    var groceriesSpend by remember { mutableDoubleStateOf(890.00) }
     var searchQuery by remember { mutableStateOf("") }
     var feedFilter by remember { mutableStateOf("All") }
 
@@ -108,7 +110,8 @@ fun SpendWiseApp(
     fun findTransaction(id: String): Transaction {
         return transactions.firstOrNull { it.id == id }
             ?: SpendWiseSampleData.summaryRecentTransactions.firstOrNull { it.id == id }
-            ?: SpendWiseSampleData.timelineAgendaByDay.flatMap { it.second }.firstOrNull { it.id == id }
+            ?: SpendWiseSampleData.timelineAgendaByDay.flatMap { it.second }
+                .firstOrNull { it.id == id }
             ?: SpendWiseSampleData.initialTransactions.first()
     }
 
@@ -116,10 +119,90 @@ fun SpendWiseApp(
         navigateBack()
     }
 
+    // Group transactions by their actual transaction dates.
+    val timelineAgendaByDay = transactions
+        .sortedByDescending { transaction ->
+            SimpleDateFormat("MMM d, yyyy", Locale.US)
+                .parse(transaction.dateLabel)?.time ?: 0L
+        }
+        .groupBy { transaction ->
+            transaction.dateLabel
+        }
+        .map { (date, dailyTransactions) ->
+            date to dailyTransactions
+        }
+
+    // Get expense transactions for the current month.
+    val cashFlowMonthFormatter = SimpleDateFormat("yyyy-MM", Locale.US)
+    val cashFlowDateFormatter = SimpleDateFormat("MMM d, yyyy", Locale.US)
+
+    val currentMonthExpenses = transactions.filter { tx ->
+
+        val transactionDate = runCatching {
+            cashFlowDateFormatter.parse(tx.dateLabel)
+        }.getOrNull()
+
+        tx.amount < 0 &&
+                transactionDate != null &&
+                cashFlowMonthFormatter.format(transactionDate) ==
+                cashFlowMonthFormatter.format(Date())
+    }
+
+    // Calculate dashboard statistics from actual transactions.
+    val monthlySpend = currentMonthExpenses.sumOf {
+        abs(it.amount)
+    }
+
+    val groceriesSpend = currentMonthExpenses
+        .filter { it.category.equals("Groceries", ignoreCase = true) }
+        .sumOf { abs(it.amount) }
+
+    // Group expenses by cash flow category.
+    val cashFlowGroups = currentMonthExpenses.groupBy { tx ->
+        when (tx.category) {
+            "Groceries", "Dining Out", "Dining" ->
+                "Groceries & Dining"
+
+            "Housing", "Bills & Utilities", "Utilities" ->
+                "Housing & Utilities"
+
+            "Transport" ->
+                "Transport"
+
+            else ->
+                "Other Expenses"
+        }
+    }
+
+    val dynamicCashFlowBars = cashFlowGroups.map { (label, items) ->
+
+        val total = items.sumOf { abs(it.amount) }
+
+        val checking = items
+            .filter { it.account == "Checking" }
+            .sumOf { abs(it.amount) }
+
+        val creditCard = items
+            .filter { it.account == "Credit Card" }
+            .sumOf { abs(it.amount) }
+
+        val savings = items
+            .filter { it.account == "Savings" }
+            .sumOf { abs(it.amount) }
+
+        CashFlowBar(
+            label = label,
+            amount = total,
+            checkingFraction = (checking / total).toFloat(),
+            creditCardFraction = (creditCard / total).toFloat(),
+            savingsFraction = (savings / total).toFloat(),
+        )
+    }
+
     val remainingBudget = (SpendWiseSampleData.MONTHLY_BUDGET - monthlySpend).coerceAtLeast(0.0)
     val showFab = currentRoute is SpendWiseRoute.Feed ||
-        currentRoute is SpendWiseRoute.Summary ||
-        currentRoute is SpendWiseRoute.Timeline
+            currentRoute is SpendWiseRoute.Summary ||
+            currentRoute is SpendWiseRoute.Timeline
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -184,9 +267,9 @@ fun SpendWiseApp(
                         SummaryScreen(
                             monthlySpend = monthlySpend,
                             remainingBudget = remainingBudget,
-                            groceriesSpend = groceriesSpend - 47.90,
-                            cashFlowBars = SpendWiseSampleData.cashFlowBars,
-                            recentTransactions = SpendWiseSampleData.summaryRecentTransactions,
+                            groceriesSpend = groceriesSpend,
+                            cashFlowBars = dynamicCashFlowBars,
+                            recentTransactions = transactions.toList(),
                             recentActivities = activities,
                             onTransactionClick = { tx ->
                                 navigateTo(SpendWiseRoute.TransactionDetail(tx.id))
@@ -197,7 +280,7 @@ fun SpendWiseApp(
 
                     is SpendWiseRoute.Timeline -> {
                         TimelineScreen(
-                            agendaByDay = SpendWiseSampleData.timelineAgendaByDay,
+                            agendaByDay = timelineAgendaByDay,
                             recurringBills = SpendWiseSampleData.recurringBills,
                             onTransactionClick = { tx ->
                                 navigateTo(SpendWiseRoute.TransactionDetail(tx.id))
@@ -214,19 +297,38 @@ fun SpendWiseApp(
                     is SpendWiseRoute.AddExpense -> {
                         AddExpenseScreen(
                             onClose = ::navigateBack,
-                            onSave = { amount, category, date, notes, receiptLabel ->
+                            onSave = { amount, category, date, notes, receiptLabel, merchant ->
                                 val isIncome = category.equals("Income", ignoreCase = true)
                                 val signedAmount = if (isIncome) amount else -amount
-                                val merchantName = notes.ifBlank { category }
+                                val merchantName = merchant.ifBlank {
+                                    notes.ifBlank { category }
+                                }
+                                val transactionDate = SimpleDateFormat(
+                                    "MM/dd/yyyy",
+                                    Locale.US
+                                ).apply {
+                                    isLenient = false
+                                }.parse(date) ?: return@AddExpenseScreen
                                 val newTx = Transaction(
                                     id = "tx-${System.currentTimeMillis()}",
                                     merchant = merchantName,
                                     emoji = categoryEmoji(category),
                                     category = category,
                                     amount = signedAmount,
-                                    dateLabel = "Dec 6, 2026",
-                                    shortDateLabel = "Dec 6",
-                                    dayGroupLabel = "Sun · Dec 6",
+                                    dateLabel = SimpleDateFormat(
+                                        "MMM d, yyyy",
+                                        Locale.US
+                                    ).format(transactionDate),
+
+                                    shortDateLabel = SimpleDateFormat(
+                                        "MMM d",
+                                        Locale.US
+                                    ).format(transactionDate),
+
+                                    dayGroupLabel = SimpleDateFormat(
+                                        "EEE · MMM d",
+                                        Locale.US
+                                    ).format(transactionDate),
                                     timeLabel = "Just now",
                                     account = if (isIncome) "Checking" else "Credit Card",
                                     status = "Cleared",
@@ -236,12 +338,6 @@ fun SpendWiseApp(
                                     notes = notes,
                                 )
                                 transactions.add(0, newTx)
-                                if (!isIncome) {
-                                    monthlySpend += amount
-                                    if (category.equals("Groceries", ignoreCase = true)) {
-                                        groceriesSpend += amount
-                                    }
-                                }
                                 activities.add(
                                     0,
                                     ActivityEvent(
@@ -267,7 +363,8 @@ fun SpendWiseApp(
                             onToggleFavorite = {
                                 val index = transactions.indexOfFirst { it.id == tx.id }
                                 if (index >= 0) {
-                                    val updated = transactions[index].copy(isFavorite = !transactions[index].isFavorite)
+                                    val updated =
+                                        transactions[index].copy(isFavorite = !transactions[index].isFavorite)
                                     transactions[index] = updated
                                     showMessage(
                                         if (updated.isFavorite) "Saved to favorites" else "Removed from favorites",
@@ -282,10 +379,7 @@ fun SpendWiseApp(
                             onDeleteClick = {
                                 val index = transactions.indexOfFirst { it.id == tx.id }
                                 if (index >= 0) {
-                                    val removed = transactions.removeAt(index)
-                                    if (!removed.isIncome) {
-                                        monthlySpend = (monthlySpend - abs(removed.amount)).coerceAtLeast(0.0)
-                                    }
+                                    transactions.removeAt(index)
                                 }
                                 if (transactions.isEmpty()) {
                                     backStack.clear()
@@ -309,10 +403,7 @@ fun SpendWiseApp(
                             onDelete = {
                                 val index = transactions.indexOfFirst { it.id == tx.id }
                                 if (index >= 0) {
-                                    val removed = transactions.removeAt(index)
-                                    if (!removed.isIncome) {
-                                        monthlySpend = (monthlySpend - abs(removed.amount)).coerceAtLeast(0.0)
-                                    }
+                                    transactions.removeAt(index)
                                 }
                                 backStack.clear()
                                 backStack.add(
@@ -325,10 +416,13 @@ fun SpendWiseApp(
                                 val index = transactions.indexOfFirst { it.id == tx.id }
                                 if (index >= 0) {
                                     val old = transactions[index]
-                                    val newSigned = if (old.isIncome) amount else -amount
-                                    if (!old.isIncome) {
-                                        monthlySpend = (monthlySpend - abs(old.amount) + amount).coerceAtLeast(0.0)
-                                    }
+                                    val newSigned =
+                                        if (category.equals("Income", ignoreCase = true)) {
+                                            amount
+                                        } else {
+                                            -amount
+                                        }
+
                                     transactions[index] = old.copy(
                                         merchant = merchant,
                                         amount = newSigned,
