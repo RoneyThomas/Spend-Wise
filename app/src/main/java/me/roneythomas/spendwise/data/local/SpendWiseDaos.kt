@@ -62,3 +62,15 @@ interface RecurringBillDao {
     @Query("SELECT * FROM recurring_bills ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<RecurringBillEntity>>
 }
+
+@Dao
+interface UserSettingsDao {
+    @Query("SELECT * FROM user_settings WHERE id = 'default' LIMIT 1")
+    fun observeSettings(): Flow<UserSettingsEntity?>
+
+    @Query("SELECT * FROM user_settings WHERE id = 'default' LIMIT 1")
+    suspend fun getSettings(): UserSettingsEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: UserSettingsEntity)
+}

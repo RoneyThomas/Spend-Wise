@@ -584,7 +584,7 @@ fun AddExpenseScreen(
                         placeholder = { Text("0.00") },
                         prefix = {
                             Text(
-                                text = "$",
+                                text = SpendWiseThemeTokens.currency.symbol,
                                 style = MaterialTheme.typography.bodyLarge.tabularNums(),
                             )
                         },

@@ -41,11 +41,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.R
 import me.roneythomas.spendwise.data.SpendWiseSampleData
-import me.roneythomas.spendwise.data.formatCurrency
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,7 +129,7 @@ fun NoTransactionsScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Add your first expense or income entry to start tracking against your ${formatCurrency(totalBudget)} monthly budget.",
+                        text = "Add your first expense or income entry to start tracking against your ${formatAppCurrency(totalBudget)} monthly budget.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

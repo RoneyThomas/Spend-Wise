@@ -56,13 +56,13 @@ import me.roneythomas.spendwise.data.DateRangePreset
 import me.roneythomas.spendwise.data.RecurringBill
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.components.SpendWiseFilterChip
 import me.roneythomas.spendwise.ui.components.SpendWiseSectionHeader
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -415,7 +415,7 @@ fun TimelineScreen(
                                         }
                                         Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
                                         Text(
-                                            text = formatSignedCurrency(tx.amount),
+                                            text = formatAppSignedCurrency(tx.amount),
                                             style = MaterialTheme.typography.titleSmall.tabularNums(),
                                             color = amountColor,
                                             maxLines = 1,
@@ -612,7 +612,7 @@ private fun RecurringBillRowCard(
             Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = formatSignedCurrency(bill.amount),
+                    text = formatAppSignedCurrency(bill.amount),
                     style = MaterialTheme.typography.titleSmall.tabularNums(),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

@@ -1,6 +1,7 @@
 package me.roneythomas.spendwise.data
 
-import java.text.NumberFormat
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.abs
 
@@ -18,6 +19,7 @@ sealed interface SpendWiseRoute {
     data class TransactionDetail(val transactionId: String) : SpendWiseRoute
     data class EditTransaction(val transactionId: String) : SpendWiseRoute
     data class ManageAccounts(val initialAccountId: String? = null) : SpendWiseRoute
+    data object ProfileSettings : SpendWiseRoute
     data object NoTransactions : SpendWiseRoute
 }
 
@@ -88,15 +90,51 @@ data class CashFlowBar(
     val savingsFraction: Float = 0f,
 )
 
-fun formatCurrency(amount: Double): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale.US)
-    formatter.minimumFractionDigits = 2
-    formatter.maximumFractionDigits = 2
-    return formatter.format(abs(amount))
+enum class SupportedCurrency(
+    val code: String,
+    val symbol: String,
+    val displayName: String,
+    val fractionDigits: Int = 2,
+) {
+    USD("USD", "$", "US Dollar", 2),
+    EUR("EUR", "€", "Euro", 2),
+    GBP("GBP", "£", "British Pound", 2),
+    CAD("CAD", "CA$", "Canadian Dollar", 2),
+    AUD("AUD", "A$", "Australian Dollar", 2),
+    INR("INR", "₹", "Indian Rupee", 2),
+    JPY("JPY", "¥", "Japanese Yen", 0),
+    ;
+
+    companion object {
+        fun fromCode(code: String?): SupportedCurrency {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: USD
+        }
+    }
 }
 
-fun formatSignedCurrency(amount: Double, showPlusForPositive: Boolean = true): String {
-    val formatted = formatCurrency(amount)
+data class UserSettings(
+    val userName: String = "Jordan",
+    val currencyCode: String = SupportedCurrency.USD.code,
+) {
+    val currency: SupportedCurrency
+        get() = SupportedCurrency.fromCode(currencyCode)
+}
+
+fun formatCurrency(
+    amount: Double,
+    currency: SupportedCurrency = SupportedCurrency.USD,
+): String {
+    val pattern = if (currency.fractionDigits == 0) "#,##0" else "#,##0.00"
+    val formatter = DecimalFormat(pattern, DecimalFormatSymbols(Locale.US))
+    return "${currency.symbol}${formatter.format(abs(amount))}"
+}
+
+fun formatSignedCurrency(
+    amount: Double,
+    showPlusForPositive: Boolean = true,
+    currency: SupportedCurrency = SupportedCurrency.USD,
+): String {
+    val formatted = formatCurrency(amount, currency)
     return when {
         amount < 0 -> "-$formatted"
         amount > 0 && showPlusForPositive -> "+$formatted"

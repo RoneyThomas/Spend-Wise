@@ -7,6 +7,7 @@ import me.roneythomas.spendwise.data.ActivityDotTone
 import me.roneythomas.spendwise.data.ActivityEvent
 import me.roneythomas.spendwise.data.RecurringBill
 import me.roneythomas.spendwise.data.Transaction
+import me.roneythomas.spendwise.data.UserSettings
 
 @Entity(tableName = "transactions")
 data class TransactionEntity(
@@ -62,6 +63,18 @@ data class RecurringBillEntity(
     val frequency: String,
     val sortOrder: Int,
 )
+
+@Entity(tableName = "user_settings")
+data class UserSettingsEntity(
+    @PrimaryKey
+    val id: String = DEFAULT_ID,
+    val userName: String,
+    val currencyCode: String,
+) {
+    companion object {
+        const val DEFAULT_ID = "default"
+    }
+}
 
 fun TransactionEntity.toDomain(): Transaction = Transaction(
     id = id,
@@ -132,4 +145,15 @@ fun RecurringBillEntity.toDomain(): RecurringBill = RecurringBill(
     subtitle = subtitle,
     amount = amount,
     frequency = frequency,
+)
+
+fun UserSettingsEntity.toDomain(): UserSettings = UserSettings(
+    userName = userName,
+    currencyCode = currencyCode,
+)
+
+fun UserSettings.toEntity(): UserSettingsEntity = UserSettingsEntity(
+    id = UserSettingsEntity.DEFAULT_ID,
+    userName = userName,
+    currencyCode = currencyCode,
 )

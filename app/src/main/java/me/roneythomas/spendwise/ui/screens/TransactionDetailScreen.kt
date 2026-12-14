@@ -44,14 +44,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatCurrency
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.components.SpendWiseDeleteConfirmationDialog
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -80,7 +80,7 @@ fun TransactionDetailScreen(
     if (showDeleteDialog) {
         SpendWiseDeleteConfirmationDialog(
             merchantName = transaction.merchant,
-            formattedAmount = formatSignedCurrency(transaction.amount),
+            formattedAmount = formatAppSignedCurrency(transaction.amount),
             onConfirm = {
                 showDeleteDialog = false
                 onDeleteClick()
@@ -186,7 +186,7 @@ fun TransactionDetailScreen(
                             modifier = Modifier.semantics { heading() },
                         )
                         Text(
-                            text = formatSignedCurrency(transaction.amount),
+                            text = formatAppSignedCurrency(transaction.amount),
                             style = MaterialTheme.typography.headlineMedium.tabularNums(),
                             color = amountColor,
                         )
@@ -203,12 +203,12 @@ fun TransactionDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.sm),
                         ) {
                             DetailMetricColumn(
-                                value = formatCurrency(monthlySpend),
+                                value = formatAppCurrency(monthlySpend),
                                 label = "Monthly Spent",
                                 modifier = Modifier.weight(1f),
                             )
                             DetailMetricColumn(
-                                value = formatCurrency(remainingBudget),
+                                value = formatAppCurrency(remainingBudget),
                                 label = "Remaining",
                                 modifier = Modifier.weight(1f),
                             )

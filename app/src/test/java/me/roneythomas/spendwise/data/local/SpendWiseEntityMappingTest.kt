@@ -3,6 +3,10 @@ package me.roneythomas.spendwise.data.local
 import me.roneythomas.spendwise.data.ActivityDotTone
 import me.roneythomas.spendwise.data.ActivityEvent
 import me.roneythomas.spendwise.data.SpendWiseSampleData
+import me.roneythomas.spendwise.data.SupportedCurrency
+import me.roneythomas.spendwise.data.UserSettings
+import me.roneythomas.spendwise.data.formatCurrency
+import me.roneythomas.spendwise.data.formatSignedCurrency
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,5 +44,16 @@ class SpendWiseEntityMappingTest {
             createdAtEpochMillis = 0L,
         )
         assertEquals(ActivityDotTone.Primary, entity.toDomain().dotTone)
+    }
+
+    @Test
+    fun userSettingsRoundTripAndCurrencyFormattingWork() {
+        val settings = UserSettings(userName = "Alex", currencyCode = SupportedCurrency.EUR.code)
+        assertEquals(settings, settings.toEntity().toDomain())
+
+        assertEquals("€1,250.50", formatCurrency(1250.50, SupportedCurrency.EUR))
+        assertEquals("-£42.00", formatSignedCurrency(-42.00, currency = SupportedCurrency.GBP))
+        assertEquals("¥1,250", formatCurrency(1250.0, SupportedCurrency.JPY))
+        assertEquals(SupportedCurrency.USD, SupportedCurrency.fromCode("UNKNOWN"))
     }
 }

@@ -49,8 +49,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatCurrency
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.components.SpendWiseDeleteConfirmationDialog
 import me.roneythomas.spendwise.ui.components.SpendWiseDropdownField
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
@@ -58,6 +56,9 @@ import me.roneythomas.spendwise.ui.components.budgetRemainingSemanticColor
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
+import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.util.Locale
 import kotlin.math.abs
@@ -133,7 +134,7 @@ fun EditTransactionScreen(
     if (showDeleteDialog) {
         SpendWiseDeleteConfirmationDialog(
             merchantName = transaction.merchant,
-            formattedAmount = formatSignedCurrency(transaction.amount),
+            formattedAmount = formatAppSignedCurrency(transaction.amount),
             onConfirm = {
                 showDeleteDialog = false
                 onDelete()
@@ -239,7 +240,7 @@ fun EditTransactionScreen(
                         label = { Text("Amount") },
                         prefix = {
                             Text(
-                                text = "$",
+                                text = SpendWiseThemeTokens.currency.symbol,
                                 style = MaterialTheme.typography.bodyLarge.tabularNums(),
                             )
                         },
@@ -294,13 +295,13 @@ fun EditTransactionScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        BudgetSummaryRow("Monthly Budget", formatCurrency(monthlyBudget), tabular = true)
+                        BudgetSummaryRow("Monthly Budget", formatAppCurrency(monthlyBudget), tabular = true)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        BudgetSummaryRow("Projected Spent", formatCurrency(projectedSpend), tabular = true)
+                        BudgetSummaryRow("Projected Spent", formatAppCurrency(projectedSpend), tabular = true)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         BudgetSummaryRow(
                             label = "Projected Remaining",
-                            value = formatCurrency(projectedRemaining),
+                            value = formatAppCurrency(projectedRemaining),
                             valueColor = budgetRemainingSemanticColor(projectedRemainingPercent),
                             tabular = true,
                         )

@@ -6,8 +6,10 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import me.roneythomas.spendwise.data.SpendWiseSampleData
+import me.roneythomas.spendwise.data.SupportedCurrency
 
 @Database(
     entities = [
@@ -15,8 +17,9 @@ import me.roneythomas.spendwise.data.SpendWiseSampleData
         ActivityEventEntity::class,
         AccountBalanceEntity::class,
         RecurringBillEntity::class,
+        UserSettingsEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class SpendWiseDatabase : RoomDatabase() {
@@ -24,12 +27,34 @@ abstract class SpendWiseDatabase : RoomDatabase() {
     abstract fun activityEventDao(): ActivityEventDao
     abstract fun accountBalanceDao(): AccountBalanceDao
     abstract fun recurringBillDao(): RecurringBillDao
+    abstract fun userSettingsDao(): UserSettingsDao
 
     companion object {
         private const val DATABASE_NAME = "spendwise.db"
 
         @Volatile
         private var instance: SpendWiseDatabase? = null
+
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_settings` (
+                        `id` TEXT NOT NULL,
+                        `userName` TEXT NOT NULL,
+                        `currencyCode` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `user_settings` (`id`, `userName`, `currencyCode`)
+                    VALUES ('default', 'Jordan', 'USD')
+                    """.trimIndent(),
+                )
+            }
+        }
 
         fun getInstance(context: Context): SpendWiseDatabase {
             return instance ?: synchronized(this) {
@@ -43,6 +68,7 @@ abstract class SpendWiseDatabase : RoomDatabase() {
                 SpendWiseDatabase::class.java,
                 DATABASE_NAME,
             )
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(InitialSeedCallback)
                 .build()
         }
@@ -123,6 +149,14 @@ abstract class SpendWiseDatabase : RoomDatabase() {
                     }
                     db.insert("recurring_bills", SQLiteDatabase.CONFLICT_REPLACE, values)
                 }
+
+                // Seed default user profile & currency settings
+                val settingsValues = ContentValues().apply {
+                    put("id", UserSettingsEntity.DEFAULT_ID)
+                    put("userName", "Jordan")
+                    put("currencyCode", SupportedCurrency.USD.code)
+                }
+                db.insert("user_settings", SQLiteDatabase.CONFLICT_REPLACE, settingsValues)
 
                 db.setTransactionSuccessful()
             } finally {

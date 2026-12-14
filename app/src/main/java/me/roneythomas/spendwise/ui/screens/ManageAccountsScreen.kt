@@ -63,13 +63,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.AccountBalance
 import me.roneythomas.spendwise.data.SpendWiseSampleData
-import me.roneythomas.spendwise.data.formatCurrency
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.util.Locale
 import kotlin.math.abs
@@ -276,7 +276,7 @@ fun ManageAccountsScreen(
                         }
 
                         Text(
-                            text = formatSignedCurrency(netWorth, showPlusForPositive = false),
+                            text = formatAppSignedCurrency(netWorth, showPlusForPositive = false),
                             style = MaterialTheme.typography.headlineMedium.tabularNums(),
                             color = if (netWorth < 0.0) {
                                 MaterialTheme.colorScheme.error
@@ -301,7 +301,7 @@ fun ManageAccountsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = formatCurrency(totalAssets),
+                                    text = formatAppCurrency(totalAssets),
                                     style = MaterialTheme.typography.titleMedium.tabularNums(),
                                     color = extendedColors.success,
                                     maxLines = 1,
@@ -318,7 +318,7 @@ fun ManageAccountsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = if (totalDebt > 0.0) "-${formatCurrency(totalDebt)}" else formatCurrency(
+                                    text = if (totalDebt > 0.0) "-${formatAppCurrency(totalDebt)}" else formatAppCurrency(
                                         0.0
                                     ),
                                     style = MaterialTheme.typography.titleMedium.tabularNums(),
@@ -522,7 +522,7 @@ private fun EditableAccountBalanceCard(
                     val deltaColor =
                         if (delta > 0.0) extendedColors.success else MaterialTheme.colorScheme.error
                     Text(
-                        text = formatSignedCurrency(delta),
+                        text = formatAppSignedCurrency(delta),
                         style = MaterialTheme.typography.labelMedium.tabularNums(),
                         color = deltaColor,
                         maxLines = 1,
@@ -530,6 +530,7 @@ private fun EditableAccountBalanceCard(
                 }
             }
 
+            val currencySymbol = SpendWiseThemeTokens.currency.symbol
             OutlinedTextField(
                 value = amountText,
                 onValueChange = onAmountChange,
@@ -538,7 +539,7 @@ private fun EditableAccountBalanceCard(
                 label = { Text("Current Balance") },
                 prefix = {
                     Text(
-                        text = if (isLiability) "-$" else "$",
+                        text = if (isLiability) "-$currencySymbol" else currencySymbol,
                         style = MaterialTheme.typography.bodyLarge.tabularNums(),
                         color = if (isLiability) {
                             MaterialTheme.colorScheme.error
@@ -553,7 +554,7 @@ private fun EditableAccountBalanceCard(
                             "Enter a valid amount (e.g., 1250.00)"
                         } else {
                             "Saved: ${
-                                formatSignedCurrency(
+                                formatAppSignedCurrency(
                                     account.balance,
                                     showPlusForPositive = false
                                 )
@@ -689,8 +690,9 @@ private fun AddAccountDialog(
                     isError = amountError,
                     label = { Text("Starting Balance *") },
                     prefix = {
+                        val symbol = SpendWiseThemeTokens.currency.symbol
                         Text(
-                            text = if (isLiability) "-$" else "$",
+                            text = if (isLiability) "-$symbol" else symbol,
                             style = MaterialTheme.typography.bodyLarge.tabularNums(),
                         )
                     },

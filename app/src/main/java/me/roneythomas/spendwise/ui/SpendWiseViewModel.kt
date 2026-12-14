@@ -15,6 +15,7 @@ import me.roneythomas.spendwise.data.ActivityEvent
 import me.roneythomas.spendwise.data.RecurringBill
 import me.roneythomas.spendwise.data.SpendWiseRepository
 import me.roneythomas.spendwise.data.Transaction
+import me.roneythomas.spendwise.data.UserSettings
 import me.roneythomas.spendwise.data.categoryEmoji
 import me.roneythomas.spendwise.data.local.SpendWiseDatabase
 import me.roneythomas.spendwise.data.local.TransactionEntity
@@ -26,6 +27,7 @@ data class SpendWiseUiState(
     val activities: List<ActivityEvent> = emptyList(),
     val accounts: List<AccountBalance> = emptyList(),
     val recurringBills: List<RecurringBill> = emptyList(),
+    val userSettings: UserSettings = UserSettings(),
     val isLoaded: Boolean = false,
 )
 
@@ -38,12 +40,14 @@ class SpendWiseViewModel(
         repository.activities,
         repository.accounts,
         repository.recurringBills,
-    ) { transactions, activities, accounts, recurringBills ->
+        repository.userSettings,
+    ) { transactions, activities, accounts, recurringBills, userSettings ->
         SpendWiseUiState(
             transactions = transactions,
             activities = activities,
             accounts = accounts,
             recurringBills = recurringBills,
+            userSettings = userSettings,
             isLoaded = true,
         )
     }.stateIn(
@@ -70,6 +74,7 @@ class SpendWiseViewModel(
         val isIncome = category.equals("Income", ignoreCase = true)
         val signedAmount = if (isIncome) amount else -amount
         val merchantName = merchant.ifBlank { notes.ifBlank { category } }
+        val userName = uiState.value.userSettings.userName.ifBlank { "Jordan" }
         val now = System.currentTimeMillis()
 
         val newTx = Transaction(
@@ -91,7 +96,7 @@ class SpendWiseViewModel(
         )
         val newActivity = ActivityEvent(
             id = "act-$now",
-            description = "Jordan logged ${if (isIncome) "income" else "expense"} · $merchantName",
+            description = "$userName logged ${if (isIncome) "income" else "expense"} · $merchantName",
             timeAgo = "Just now",
             dotTone = ActivityDotTone.Primary,
         )
@@ -177,6 +182,20 @@ class SpendWiseViewModel(
                 initialBalance = initialBalance,
             )
             onAdded()
+        }
+    }
+
+    fun updateUserSettings(
+        userName: String,
+        currencyCode: String,
+        onSaved: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            repository.updateUserSettings(
+                userName = userName,
+                currencyCode = currencyCode,
+            )
+            onSaved()
         }
     }
 

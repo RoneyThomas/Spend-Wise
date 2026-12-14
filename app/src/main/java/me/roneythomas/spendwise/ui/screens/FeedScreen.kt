@@ -2,6 +2,7 @@ package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,18 +54,19 @@ import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.AccountBalance
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatCurrency
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.components.BudgetHeroCard
 import me.roneythomas.spendwise.ui.components.BudgetMetricCard
 import me.roneythomas.spendwise.ui.components.SpendWiseAvatar
 import me.roneythomas.spendwise.ui.components.SpendWiseFilterChip
+import me.roneythomas.spendwise.ui.components.SpendWiseIconActionButton
 import me.roneythomas.spendwise.ui.components.SpendWiseSectionHeader
 import me.roneythomas.spendwise.ui.components.TransactionRowCard
 import me.roneythomas.spendwise.ui.components.budgetRemainingSemanticColor
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
 @Composable
@@ -82,7 +84,9 @@ fun FeedScreen(
     onTransactionClick: (Transaction) -> Unit,
     onSeeAllTransactions: () -> Unit,
     onManageAccounts: () -> Unit,
+    userName: String = "Jordan",
     onAccountClick: (AccountBalance) -> Unit = { onManageAccounts() },
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val budgetUsedPercent =
@@ -122,36 +126,52 @@ fun FeedScreen(
         contentPadding = PaddingValues(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
     ) {
-        // App Bar: Personal greeting beside user's avatar
+        // App Bar: Personal greeting beside user's avatar + settings action
         item(key = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         start = SpendWiseSpacing.lg,
-                        end = SpendWiseSpacing.lg,
+                        end = SpendWiseSpacing.sm,
                         top = SpendWiseSpacing.lg,
                         bottom = SpendWiseSpacing.xs,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                SpendWiseAvatar(size = 44.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "SpendWise",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = "Good morning, Jordan",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClick = onOpenSettings)
+                        .padding(vertical = SpendWiseSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SpendWiseSpacing.md),
+                ) {
+                    SpendWiseAvatar(size = 44.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "SpendWise",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Good morning, $userName",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                 }
+                SpendWiseIconActionButton(
+                    icon = SpendWiseIcons.Settings,
+                    contentDescription = "Profile and settings",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onOpenSettings,
+                )
             }
         }
 
@@ -206,7 +226,7 @@ fun FeedScreen(
                 ) {
                     BudgetMetricCard(
                         title = "Remaining",
-                        value = formatCurrency(remainingBudget),
+                        value = formatAppCurrency(remainingBudget),
                         percentText = "%.0f%%".format(budgetRemainingPercent),
                         percentColor = budgetRemainingSemanticColor(budgetRemainingPercent),
                         subtitle = "of budget left",
@@ -215,7 +235,7 @@ fun FeedScreen(
                     )
                     BudgetMetricCard(
                         title = "Groceries",
-                        value = formatCurrency(groceriesSpend),
+                        value = formatAppCurrency(groceriesSpend),
                         percentText = "%.0f%%".format(groceriesPercent),
                         percentColor = MaterialTheme.colorScheme.primary,
                         subtitle = "of monthly spend",
@@ -490,7 +510,7 @@ private fun AccountBalanceRowCard(
             }
             Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
             Text(
-                text = formatSignedCurrency(account.balance, showPlusForPositive = false),
+                text = formatAppSignedCurrency(account.balance, showPlusForPositive = false),
                 style = MaterialTheme.typography.titleSmall.tabularNums(),
                 color = balanceColor,
                 maxLines = 1,

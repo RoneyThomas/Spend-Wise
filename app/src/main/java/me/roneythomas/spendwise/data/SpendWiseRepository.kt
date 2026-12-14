@@ -17,6 +17,7 @@ class SpendWiseRepository(
     private val activityEventDao = database.activityEventDao()
     private val accountBalanceDao = database.accountBalanceDao()
     private val recurringBillDao = database.recurringBillDao()
+    private val userSettingsDao = database.userSettingsDao()
 
     val transactions: Flow<List<Transaction>> = transactionDao.observeAll().map { entities ->
         entities.map { it.toDomain() }
@@ -32,6 +33,14 @@ class SpendWiseRepository(
 
     val recurringBills: Flow<List<RecurringBill>> = recurringBillDao.observeAll().map { entities ->
         entities.map { it.toDomain() }
+    }
+
+    val userSettings: Flow<UserSettings> = userSettingsDao.observeSettings().map { entity ->
+        entity?.toDomain() ?: UserSettings()
+    }
+
+    private suspend fun currentUserName(): String {
+        return userSettingsDao.getSettings()?.userName?.takeIf { it.isNotBlank() } ?: "Jordan"
     }
 
     suspend fun addTransaction(
@@ -124,10 +133,11 @@ class SpendWiseRepository(
                 }
             }
             if (changedNames.isNotEmpty()) {
+                val userName = currentUserName()
                 val description = if (changedNames.size == 1) {
-                    "Jordan updated balance · ${changedNames.first()}"
+                    "$userName updated balance · ${changedNames.first()}"
                 } else {
-                    "Jordan updated ${changedNames.size} account balances"
+                    "$userName updated ${changedNames.size} account balances"
                 }
                 activityEventDao.insert(
                     ActivityEvent(
@@ -150,6 +160,7 @@ class SpendWiseRepository(
         timestampMillis: Long = System.currentTimeMillis(),
     ) {
         database.withTransaction {
+            val userName = currentUserName()
             val nextSortOrder = accountBalanceDao.getMaxSortOrder() + 1
             accountBalanceDao.upsert(
                 AccountBalanceEntity(
@@ -164,11 +175,39 @@ class SpendWiseRepository(
             activityEventDao.insert(
                 ActivityEvent(
                     id = "act-$timestampMillis",
-                    description = "Jordan added account · $name",
+                    description = "$userName added account · $name",
                     timeAgo = "Just now",
                     dotTone = ActivityDotTone.Primary,
                 ).toEntity(createdAtEpochMillis = timestampMillis),
             )
+        }
+    }
+
+    suspend fun updateUserSettings(
+        userName: String,
+        currencyCode: String,
+        timestampMillis: Long = System.currentTimeMillis(),
+    ) {
+        val sanitizedName = userName.trim().ifBlank { "Jordan" }
+        val normalizedCurrency = SupportedCurrency.fromCode(currencyCode)
+        database.withTransaction {
+            val existing = userSettingsDao.getSettings()?.toDomain() ?: UserSettings()
+            userSettingsDao.upsert(
+                UserSettings(
+                    userName = sanitizedName,
+                    currencyCode = normalizedCurrency.code,
+                ).toEntity(),
+            )
+            if (existing.userName != sanitizedName || existing.currencyCode != normalizedCurrency.code) {
+                activityEventDao.insert(
+                    ActivityEvent(
+                        id = "act-$timestampMillis",
+                        description = "$sanitizedName updated profile settings (${normalizedCurrency.code})",
+                        timeAgo = "Just now",
+                        dotTone = ActivityDotTone.Tertiary,
+                    ).toEntity(createdAtEpochMillis = timestampMillis),
+                )
+            }
         }
     }
 }

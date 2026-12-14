@@ -69,12 +69,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.roneythomas.spendwise.data.SpendWiseTab
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatCurrency
-import me.roneythomas.spendwise.data.formatSignedCurrency
 import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseExtendedColors
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
+import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
 @Composable
@@ -339,14 +339,14 @@ fun BudgetHeroCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "of ${formatCurrency(budget)} budget",
+                    text = "of ${formatAppCurrency(budget)} budget",
                     style = MaterialTheme.typography.labelMedium.tabularNums(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Text(
-                text = formatCurrency(amount),
+                text = formatAppCurrency(amount),
                 style = MaterialTheme.typography.headlineMedium.tabularNums(),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -561,7 +561,7 @@ fun TransactionRowCard(
             }
             Spacer(modifier = Modifier.width(SpendWiseSpacing.md))
             Text(
-                text = formatSignedCurrency(transaction.amount),
+                text = formatAppSignedCurrency(transaction.amount),
                 style = MaterialTheme.typography.titleSmall.tabularNums(),
                 color = amountColor,
                 maxLines = 1,

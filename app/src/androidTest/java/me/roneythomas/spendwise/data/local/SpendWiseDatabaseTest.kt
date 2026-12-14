@@ -165,4 +165,21 @@ class SpendWiseDatabaseTest {
         val added = afterAdd.first { it.name == "High-Yield Savings" }
         assertEquals(8500.00, added.balance, 0.001)
     }
+
+    @Test
+    fun updateUserSettingsPersistsNameAndCurrency() = runBlocking {
+        val initialSettings = repository.userSettings.first()
+        assertEquals("Jordan", initialSettings.userName)
+        assertEquals("USD", initialSettings.currencyCode)
+
+        repository.updateUserSettings(
+            userName = "Roney",
+            currencyCode = "EUR",
+            timestampMillis = System.currentTimeMillis() + 40_000L,
+        )
+
+        val updated = repository.userSettings.first()
+        assertEquals("Roney", updated.userName)
+        assertEquals("EUR", updated.currencyCode)
+    }
 }

@@ -7,8 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
+import me.roneythomas.spendwise.data.SupportedCurrency
+import me.roneythomas.spendwise.data.formatCurrency
+import me.roneythomas.spendwise.data.formatSignedCurrency
 
 val SpendWiseDarkColorScheme = darkColorScheme(
     primary = SpendWisePrimary,
@@ -60,12 +64,37 @@ object SpendWiseSpacing {
 }
 
 val LocalSpendWiseColors = staticCompositionLocalOf { SpendWiseExtendedColors() }
+val LocalSpendWiseCurrency = compositionLocalOf { SupportedCurrency.USD }
 
 object SpendWiseThemeTokens {
     val extendedColors: SpendWiseExtendedColors
         @Composable
         @ReadOnlyComposable
         get() = LocalSpendWiseColors.current
+
+    val currency: SupportedCurrency
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSpendWiseCurrency.current
+}
+
+@Composable
+@ReadOnlyComposable
+fun formatAppCurrency(amount: Double): String {
+    return formatCurrency(amount, LocalSpendWiseCurrency.current)
+}
+
+@Composable
+@ReadOnlyComposable
+fun formatAppSignedCurrency(
+    amount: Double,
+    showPlusForPositive: Boolean = true,
+): String {
+    return formatSignedCurrency(
+        amount = amount,
+        showPlusForPositive = showPlusForPositive,
+        currency = LocalSpendWiseCurrency.current,
+    )
 }
 
 @Composable

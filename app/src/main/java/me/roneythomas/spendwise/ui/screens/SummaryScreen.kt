@@ -47,7 +47,6 @@ import me.roneythomas.spendwise.data.ActivityEvent
 import me.roneythomas.spendwise.data.CashFlowBar
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.Transaction
-import me.roneythomas.spendwise.data.formatCurrency
 import me.roneythomas.spendwise.ui.components.BudgetHeroCard
 import me.roneythomas.spendwise.ui.components.BudgetMetricCard
 import me.roneythomas.spendwise.ui.components.SpendWiseFilterChip
@@ -58,6 +57,7 @@ import me.roneythomas.spendwise.ui.icons.SpendWiseIcons
 import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.SpendWiseThemeTokens
+import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -172,7 +172,7 @@ fun SummaryScreen(
                 ) {
                     BudgetMetricCard(
                         title = "Remaining",
-                        value = formatCurrency(remainingBudget),
+                        value = formatAppCurrency(remainingBudget),
                         percentText = "%.0f%%".format(budgetRemainingPercent),
                         percentColor = budgetRemainingSemanticColor(budgetRemainingPercent),
                         subtitle = "of budget left",
@@ -181,7 +181,7 @@ fun SummaryScreen(
                     )
                     BudgetMetricCard(
                         title = "Groceries",
-                        value = formatCurrency(groceriesSpend),
+                        value = formatAppCurrency(groceriesSpend),
                         percentText = "%.0f%%".format(groceriesPercent),
                         percentColor = MaterialTheme.colorScheme.primary,
                         subtitle = "of monthly spend",
@@ -339,7 +339,7 @@ private fun MonthlyCashFlowCard(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = formatCurrency(bar.amount),
+                                    text = formatAppCurrency(bar.amount),
                                     style = MaterialTheme.typography.labelLarge.tabularNums(),
                                     color = if (bar.isSuccessValue) {
                                         extendedColors.success

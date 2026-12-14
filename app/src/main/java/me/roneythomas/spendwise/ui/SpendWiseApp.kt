@@ -16,6 +16,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import me.roneythomas.spendwise.data.SpendWiseRoute
 import me.roneythomas.spendwise.data.SpendWiseSampleData
 import me.roneythomas.spendwise.data.SpendWiseTab
 import me.roneythomas.spendwise.data.Transaction
+import me.roneythomas.spendwise.data.UserSettings
 import me.roneythomas.spendwise.ui.components.SpendWiseBottomNavBar
 import me.roneythomas.spendwise.ui.components.SpendWiseFab
 import me.roneythomas.spendwise.ui.screens.AddExpenseScreen
@@ -44,9 +46,11 @@ import me.roneythomas.spendwise.ui.screens.EditTransactionScreen
 import me.roneythomas.spendwise.ui.screens.FeedScreen
 import me.roneythomas.spendwise.ui.screens.ManageAccountsScreen
 import me.roneythomas.spendwise.ui.screens.NoTransactionsScreen
+import me.roneythomas.spendwise.ui.screens.ProfileSettingsScreen
 import me.roneythomas.spendwise.ui.screens.SummaryScreen
 import me.roneythomas.spendwise.ui.screens.TimelineScreen
 import me.roneythomas.spendwise.ui.screens.TransactionDetailScreen
+import me.roneythomas.spendwise.ui.theme.LocalSpendWiseCurrency
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,6 +69,7 @@ fun SpendWiseApp(
             activities = SpendWiseSampleData.recentActivities,
             accounts = SpendWiseSampleData.accountBalances,
             recurringBills = SpendWiseSampleData.recurringBills,
+            userSettings = UserSettings(),
             initialRoute = initialRoute,
             onAddExpense = { _, _, _, _, _, _, onSaved -> onSaved("Sample") },
             onUpdateTransaction = { _, _, _, _, _, onUpdated -> onUpdated() },
@@ -73,6 +78,7 @@ fun SpendWiseApp(
             onUndoDelete = {},
             onSaveAccountBalances = { _, onSaved -> onSaved(0) },
             onAddAccount = { _, _, _, _, onAdded -> onAdded() },
+            onSaveUserSettings = { _, _, onSaved -> onSaved() },
         )
         return
     }
@@ -88,6 +94,7 @@ fun SpendWiseApp(
         activities = uiState.activities,
         accounts = uiState.accounts,
         recurringBills = uiState.recurringBills,
+        userSettings = uiState.userSettings,
         initialRoute = initialRoute,
         onAddExpense = viewModel::addExpense,
         onUpdateTransaction = viewModel::updateTransaction,
@@ -104,6 +111,7 @@ fun SpendWiseApp(
         },
         onSaveAccountBalances = viewModel::updateAccountBalances,
         onAddAccount = viewModel::addAccount,
+        onSaveUserSettings = viewModel::updateUserSettings,
     )
 }
 
@@ -113,6 +121,7 @@ private fun SpendWiseAppContent(
     activities: List<ActivityEvent>,
     accounts: List<AccountBalance>,
     recurringBills: List<RecurringBill>,
+    userSettings: UserSettings,
     initialRoute: SpendWiseRoute,
     onAddExpense: (
         amount: Double,
@@ -136,6 +145,7 @@ private fun SpendWiseAppContent(
     onUndoDelete: (Any) -> Unit,
     onSaveAccountBalances: (Map<String, Double>, onSaved: (Int) -> Unit) -> Unit,
     onAddAccount: (name: String, subtitle: String, emoji: String, initialBalance: Double, onAdded: () -> Unit) -> Unit,
+    onSaveUserSettings: (userName: String, currencyCode: String, onSaved: () -> Unit) -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var feedFilter by remember { mutableStateOf("All") }
@@ -300,7 +310,8 @@ private fun SpendWiseAppContent(
         currentRoute is SpendWiseRoute.Summary ||
         currentRoute is SpendWiseRoute.Timeline
 
-    Scaffold(
+    CompositionLocalProvider(LocalSpendWiseCurrency provides userSettings.currency) {
+        Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -343,6 +354,7 @@ private fun SpendWiseAppContent(
                 when (route) {
                     is SpendWiseRoute.Feed -> {
                         FeedScreen(
+                            userName = userSettings.userName,
                             transactions = transactions,
                             accounts = accounts,
                             monthlySpend = monthlySpend,
@@ -365,6 +377,9 @@ private fun SpendWiseAppContent(
                             },
                             onAccountClick = { account ->
                                 navigateTo(SpendWiseRoute.ManageAccounts(initialAccountId = account.id))
+                            },
+                            onOpenSettings = {
+                                navigateTo(SpendWiseRoute.ProfileSettings)
                             },
                         )
                     }
@@ -492,6 +507,19 @@ private fun SpendWiseAppContent(
                         )
                     }
 
+                    is SpendWiseRoute.ProfileSettings -> {
+                        ProfileSettingsScreen(
+                            userSettings = userSettings,
+                            onBack = ::navigateBack,
+                            onSave = { name, currencyCode ->
+                                onSaveUserSettings(name, currencyCode) {
+                                    navigateBack()
+                                    showMessage("Updated profile & currency ($currencyCode)")
+                                }
+                            },
+                        )
+                    }
+
                     is SpendWiseRoute.NoTransactions -> {
                         NoTransactionsScreen(
                             monthlySpend = monthlySpend,
@@ -503,6 +531,7 @@ private fun SpendWiseAppContent(
                 }
             }
         }
+    }
     }
 }
 
