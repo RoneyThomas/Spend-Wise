@@ -152,6 +152,34 @@ class SpendWiseViewModel(
         }
     }
 
+    fun updateAccountBalances(
+        updatedBalances: Map<String, Double>,
+        onSaved: (changedCount: Int) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val changedCount = repository.updateAccountBalances(updatedBalances)
+            onSaved(changedCount)
+        }
+    }
+
+    fun addAccount(
+        name: String,
+        subtitle: String,
+        emoji: String,
+        initialBalance: Double,
+        onAdded: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            repository.addAccount(
+                name = name,
+                subtitle = subtitle,
+                emoji = emoji,
+                initialBalance = initialBalance,
+            )
+            onAdded()
+        }
+    }
+
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

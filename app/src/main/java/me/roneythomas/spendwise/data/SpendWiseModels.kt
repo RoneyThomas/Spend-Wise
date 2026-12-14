@@ -17,6 +17,7 @@ sealed interface SpendWiseRoute {
     data object AddExpense : SpendWiseRoute
     data class TransactionDetail(val transactionId: String) : SpendWiseRoute
     data class EditTransaction(val transactionId: String) : SpendWiseRoute
+    data class ManageAccounts(val initialAccountId: String? = null) : SpendWiseRoute
     data object NoTransactions : SpendWiseRoute
 }
 

@@ -41,8 +41,20 @@ interface AccountBalanceDao {
     @Query("SELECT * FROM account_balances ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<AccountBalanceEntity>>
 
+    @Query("SELECT * FROM account_balances WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): AccountBalanceEntity?
+
+    @Query("UPDATE account_balances SET balance = :balance WHERE id = :id")
+    suspend fun setBalanceById(id: String, balance: Double)
+
     @Query("UPDATE account_balances SET balance = balance + :delta WHERE name = :accountName")
     suspend fun adjustBalanceByName(accountName: String, delta: Double)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM account_balances")
+    suspend fun getMaxSortOrder(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: AccountBalanceEntity)
 }
 
 @Dao

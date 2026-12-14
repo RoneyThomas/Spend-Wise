@@ -3,10 +3,12 @@ package me.roneythomas.spendwise.data
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import me.roneythomas.spendwise.data.local.AccountBalanceEntity
 import me.roneythomas.spendwise.data.local.SpendWiseDatabase
 import me.roneythomas.spendwise.data.local.TransactionEntity
 import me.roneythomas.spendwise.data.local.toDomain
 import me.roneythomas.spendwise.data.local.toEntity
+import kotlin.math.abs
 
 class SpendWiseRepository(
     private val database: SpendWiseDatabase,
@@ -104,6 +106,69 @@ class SpendWiseRepository(
         database.withTransaction {
             transactionDao.upsert(entity)
             accountBalanceDao.adjustBalanceByName(entity.account, entity.amount)
+        }
+    }
+
+    suspend fun updateAccountBalances(
+        updatedBalances: Map<String, Double>,
+        timestampMillis: Long = System.currentTimeMillis(),
+    ): Int {
+        if (updatedBalances.isEmpty()) return 0
+        return database.withTransaction {
+            val changedNames = mutableListOf<String>()
+            updatedBalances.forEach { (accountId, newBalance) ->
+                val existing = accountBalanceDao.getById(accountId) ?: return@forEach
+                if (abs(existing.balance - newBalance) > 0.0001) {
+                    accountBalanceDao.setBalanceById(accountId, newBalance)
+                    changedNames.add(existing.name)
+                }
+            }
+            if (changedNames.isNotEmpty()) {
+                val description = if (changedNames.size == 1) {
+                    "Jordan updated balance · ${changedNames.first()}"
+                } else {
+                    "Jordan updated ${changedNames.size} account balances"
+                }
+                activityEventDao.insert(
+                    ActivityEvent(
+                        id = "act-$timestampMillis",
+                        description = description,
+                        timeAgo = "Just now",
+                        dotTone = ActivityDotTone.Secondary,
+                    ).toEntity(createdAtEpochMillis = timestampMillis),
+                )
+            }
+            changedNames.size
+        }
+    }
+
+    suspend fun addAccount(
+        name: String,
+        subtitle: String,
+        emoji: String,
+        initialBalance: Double,
+        timestampMillis: Long = System.currentTimeMillis(),
+    ) {
+        database.withTransaction {
+            val nextSortOrder = accountBalanceDao.getMaxSortOrder() + 1
+            accountBalanceDao.upsert(
+                AccountBalanceEntity(
+                    id = "acc-$timestampMillis",
+                    name = name,
+                    emoji = emoji,
+                    subtitle = subtitle,
+                    balance = initialBalance,
+                    sortOrder = nextSortOrder,
+                ),
+            )
+            activityEventDao.insert(
+                ActivityEvent(
+                    id = "act-$timestampMillis",
+                    description = "Jordan added account · $name",
+                    timeAgo = "Just now",
+                    dotTone = ActivityDotTone.Primary,
+                ).toEntity(createdAtEpochMillis = timestampMillis),
+            )
         }
     }
 }

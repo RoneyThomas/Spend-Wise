@@ -137,4 +137,32 @@ class SpendWiseDatabaseTest {
             0.001,
         )
     }
+
+    @Test
+    fun updateAccountBalancesAndAddAccountPersist() = runBlocking {
+        val changedCount = repository.updateAccountBalances(
+            mapOf(
+                "acc-1" to 5000.00,
+                "acc-2" to -250.75,
+            ),
+            timestampMillis = System.currentTimeMillis() + 20_000L,
+        )
+        assertEquals(2, changedCount)
+
+        val updatedAccounts = repository.accounts.first()
+        assertEquals(5000.00, updatedAccounts.first { it.id == "acc-1" }.balance, 0.001)
+        assertEquals(-250.75, updatedAccounts.first { it.id == "acc-2" }.balance, 0.001)
+
+        repository.addAccount(
+            name = "High-Yield Savings",
+            subtitle = "Ally Bank · •••• 3410",
+            emoji = "\uD83C\uDFE6",
+            initialBalance = 8500.00,
+            timestampMillis = System.currentTimeMillis() + 30_000L,
+        )
+        val afterAdd = repository.accounts.first()
+        assertEquals(SpendWiseSampleData.accountBalances.size + 1, afterAdd.size)
+        val added = afterAdd.first { it.name == "High-Yield Savings" }
+        assertEquals(8500.00, added.balance, 0.001)
+    }
 }

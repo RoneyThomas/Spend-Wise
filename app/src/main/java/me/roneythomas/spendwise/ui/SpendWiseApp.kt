@@ -42,6 +42,7 @@ import me.roneythomas.spendwise.ui.components.SpendWiseFab
 import me.roneythomas.spendwise.ui.screens.AddExpenseScreen
 import me.roneythomas.spendwise.ui.screens.EditTransactionScreen
 import me.roneythomas.spendwise.ui.screens.FeedScreen
+import me.roneythomas.spendwise.ui.screens.ManageAccountsScreen
 import me.roneythomas.spendwise.ui.screens.NoTransactionsScreen
 import me.roneythomas.spendwise.ui.screens.SummaryScreen
 import me.roneythomas.spendwise.ui.screens.TimelineScreen
@@ -70,6 +71,8 @@ fun SpendWiseApp(
             onToggleFavorite = { _, onResult -> onResult(true) },
             onDeleteTransaction = { _, onDeleted -> onDeleted(null) },
             onUndoDelete = {},
+            onSaveAccountBalances = { _, onSaved -> onSaved(0) },
+            onAddAccount = { _, _, _, _, onAdded -> onAdded() },
         )
         return
     }
@@ -99,6 +102,8 @@ fun SpendWiseApp(
                 viewModel.restoreTransaction(snapshot)
             }
         },
+        onSaveAccountBalances = viewModel::updateAccountBalances,
+        onAddAccount = viewModel::addAccount,
     )
 }
 
@@ -129,6 +134,8 @@ private fun SpendWiseAppContent(
     onToggleFavorite: (transactionId: String, onResult: (Boolean) -> Unit) -> Unit,
     onDeleteTransaction: (transactionId: String, onDeleted: (Any?) -> Unit) -> Unit,
     onUndoDelete: (Any) -> Unit,
+    onSaveAccountBalances: (Map<String, Double>, onSaved: (Int) -> Unit) -> Unit,
+    onAddAccount: (name: String, subtitle: String, emoji: String, initialBalance: Double, onAdded: () -> Unit) -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var feedFilter by remember { mutableStateOf("All") }
@@ -354,7 +361,10 @@ private fun SpendWiseAppContent(
                             },
                             onSeeAllTransactions = { selectTab(SpendWiseTab.Timeline) },
                             onManageAccounts = {
-                                showMessage("All ${accounts.size} linked accounts are synced")
+                                navigateTo(SpendWiseRoute.ManageAccounts())
+                            },
+                            onAccountClick = { account ->
+                                navigateTo(SpendWiseRoute.ManageAccounts(initialAccountId = account.id))
                             },
                         )
                     }
@@ -451,6 +461,32 @@ private fun SpendWiseAppContent(
                                 ) {
                                     navigateBack()
                                     showMessage("Updated $merchant")
+                                }
+                            },
+                        )
+                    }
+
+                    is SpendWiseRoute.ManageAccounts -> {
+                        ManageAccountsScreen(
+                            accounts = accounts,
+                            initialAccountId = route.initialAccountId,
+                            onBack = ::navigateBack,
+                            onSaveBalances = { updatedBalances ->
+                                onSaveAccountBalances(updatedBalances) { changedCount ->
+                                    navigateBack()
+                                    if (changedCount > 0) {
+                                        val label = if (changedCount == 1) {
+                                            "Updated 1 account balance"
+                                        } else {
+                                            "Updated $changedCount account balances"
+                                        }
+                                        showMessage(label)
+                                    }
+                                }
+                            },
+                            onAddAccount = { name, subtitle, emoji, initialBalance ->
+                                onAddAccount(name, subtitle, emoji, initialBalance) {
+                                    showMessage("Added $name")
                                 }
                             },
                         )

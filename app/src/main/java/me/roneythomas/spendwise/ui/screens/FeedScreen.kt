@@ -82,6 +82,7 @@ fun FeedScreen(
     onTransactionClick: (Transaction) -> Unit,
     onSeeAllTransactions: () -> Unit,
     onManageAccounts: () -> Unit,
+    onAccountClick: (AccountBalance) -> Unit = { onManageAccounts() },
     modifier: Modifier = Modifier,
 ) {
     val budgetUsedPercent =
@@ -321,7 +322,7 @@ fun FeedScreen(
         ) { account ->
             AccountBalanceRowCard(
                 account = account,
-                onClick = onManageAccounts,
+                onClick = { onAccountClick(account) },
                 modifier = Modifier.padding(horizontal = SpendWiseSpacing.lg),
             )
         }
@@ -399,7 +400,9 @@ private fun FeedSearchBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { isFocused = it.isFocused }
-                        .semantics { contentDescription = "Search merchants, categories, or accounts" },
+                        .semantics {
+                            contentDescription = "Search merchants, categories, or accounts"
+                        },
                 )
             }
             if (query.isNotEmpty()) {
