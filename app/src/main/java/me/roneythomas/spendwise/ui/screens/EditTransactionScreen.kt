@@ -1,3 +1,22 @@
+/*
+ * Module: EditTransactionScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Transaction editing screen presenting validated Material 3 form inputs first, a live
+ *     Monthly Budget Impact preview card below, and a sticky Delete/Save Changes bottom bar
+ *     with destructive confirmation dialog protection.
+ *
+ * External Sources / References:
+ *     - Material 3 OutlinedTextField & Dialogs: https://developer.android.com/develop/ui/compose/components
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Edit Transaction screen.
+ *     - 2026-12-13 (Roney Thomas): Reordered form-first layout, added live budget impact preview,
+ *                                  sticky action bar, delete dialog, and dynamic app currency.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +82,10 @@ import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.util.Locale
 import kotlin.math.abs
 
+/**
+ * Form screen for modifying an existing [Transaction]'s merchant, amount, category, or
+ * payment method while previewing its real-time impact on the monthly budget.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditTransactionScreen(
@@ -383,6 +406,7 @@ fun EditTransactionScreen(
     }
 }
 
+/** Label-value row displayed inside the Monthly Budget Impact summary card. */
 @Composable
 private fun BudgetSummaryRow(
     label: String,
@@ -418,6 +442,7 @@ private fun BudgetSummaryRow(
     }
 }
 
+/** Android Studio Compose Preview for [EditTransactionScreen]. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun EditTransactionScreenPreview() {

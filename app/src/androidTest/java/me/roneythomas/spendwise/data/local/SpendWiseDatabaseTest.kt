@@ -1,3 +1,20 @@
+/*
+ * Module: SpendWiseDatabaseTest.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Instrumented Android tests exercising SpendWiseDatabase and SpendWiseRepository against
+ *     an in-memory Room database to verify initial seeding, atomic transaction CRUD, Undo
+ *     restoration, account balance updates, account creation, and user settings persistence.
+ *
+ * External Sources / References:
+ *     - Testing AndroidX Room Databases: https://developer.android.com/training/data-storage/room/testing-db
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Added instrumented Room persistence tests for all tables.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.data.local
 
 import android.content.Context
@@ -20,12 +37,16 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Instrumented Room persistence test suite verifying end-to-end SQLite storage semantics.
+ */
 @RunWith(AndroidJUnit4::class)
 class SpendWiseDatabaseTest {
 
     private lateinit var database: SpendWiseDatabase
     private lateinit var repository: SpendWiseRepository
 
+    /** Creates a fresh in-memory [SpendWiseDatabase] seeded with initial sample data before each test. */
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -38,11 +59,13 @@ class SpendWiseDatabaseTest {
         repository = SpendWiseRepository(database)
     }
 
+    /** Closes the in-memory database after each test case to release SQLite resources. */
     @After
     fun tearDown() {
         database.close()
     }
 
+    /** Verifies first-launch seeding populates all initial tables with expected record counts. */
     @Test
     fun initialSeedPopulatesAllTables() = runBlocking {
         val transactions = repository.transactions.first()
@@ -56,6 +79,7 @@ class SpendWiseDatabaseTest {
         assertEquals(SpendWiseSampleData.recurringBills.size, bills.size)
     }
 
+    /** Verifies add, favorite toggle, edit with account transfer, delete, and Undo restore persist atomically. */
     @Test
     fun addEditFavoriteDeleteAndRestorePersistAtomically() = runBlocking {
         val initialCreditCardBalance = repository.accounts.first()
@@ -138,6 +162,7 @@ class SpendWiseDatabaseTest {
         )
     }
 
+    /** Verifies direct balance updates and adding new accounts persist across Room queries. */
     @Test
     fun updateAccountBalancesAndAddAccountPersist() = runBlocking {
         val changedCount = repository.updateAccountBalances(
@@ -166,6 +191,7 @@ class SpendWiseDatabaseTest {
         assertEquals(8500.00, added.balance, 0.001)
     }
 
+    /** Verifies updating display name and currency code persists in `user_settings`. */
     @Test
     fun updateUserSettingsPersistsNameAndCurrency() = runBlocking {
         val initialSettings = repository.userSettings.first()

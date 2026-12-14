@@ -1,3 +1,22 @@
+/*
+ * Module: NoTransactionsScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Scrollable empty-state screen displayed when all transactions have been removed,
+ *     presenting a framed empty-wallet illustration, budget context copy, and a primary
+ *     call-to-action button to log the first transaction.
+ *
+ * External Sources / References:
+ *     - Material 3 Empty States & Buttons: https://developer.android.com/develop/ui/compose/components/button
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial empty transactions screen.
+ *     - 2026-12-13 (Roney Thomas): Added M3 TopAppBar, scrollable layout, framed illustration,
+ *                                  320dp button width cap, and dynamic currency formatting.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -47,6 +66,10 @@ import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 
+/**
+ * Scrollable empty state shown when no transactions exist, guiding the user to log their
+ * first income or expense entry.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoTransactionsScreen(
@@ -167,6 +190,7 @@ fun NoTransactionsScreen(
     }
 }
 
+/** Android Studio Compose Preview for [NoTransactionsScreen]. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun NoTransactionsScreenPreview() {

@@ -1,3 +1,20 @@
+/*
+ * Module: SpendWiseModels.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Defines SpendWise domain data models, navigation route hierarchy, supported currencies,
+ *     currency formatting utilities, category emoji mapping, and initial seed sample datasets.
+ *
+ * External Sources / References:
+ *     - Java DecimalFormat API: https://developer.android.com/reference/java/text/DecimalFormat
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial domain models, routes, formatters, and sample data.
+ *     - 2026-12-13 (Roney Thomas): Added ManageAccounts, ProfileSettings, SupportedCurrency, and UserSettings.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.data
 
 import java.text.DecimalFormat
@@ -5,12 +22,14 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.abs
 
+/** Top-level bottom navigation tabs displayed on primary SpendWise screens. */
 enum class SpendWiseTab(val label: String) {
     Feed("Feed"),
     Summary("Summary"),
     Timeline("Timeline"),
 }
 
+/** Closed set of navigation destinations managed by SpendWiseApp's in-memory back stack. */
 sealed interface SpendWiseRoute {
     data object Feed : SpendWiseRoute
     data object Summary : SpendWiseRoute
@@ -23,6 +42,7 @@ sealed interface SpendWiseRoute {
     data object NoTransactions : SpendWiseRoute
 }
 
+/** Quick date range presets offered in the Timeline calendar filter. */
 enum class DateRangePreset(val label: String, val startDay: Int, val endDay: Int) {
     ThisWeek("This week", 6, 12),
     Last7Days("Last 7 days", 1, 7),
@@ -30,6 +50,9 @@ enum class DateRangePreset(val label: String, val startDay: Int, val endDay: Int
     CustomRange("Custom range", 3, 9),
 }
 
+/**
+ * Domain model representing a single expense (negative [amount]) or income (positive [amount]).
+ */
 data class Transaction(
     val id: String,
     val merchant: String,
@@ -51,6 +74,7 @@ data class Transaction(
     val isIncome: Boolean get() = amount > 0
 }
 
+/** Domain model representing a linked financial account and its current signed [balance]. */
 data class AccountBalance(
     val id: String,
     val name: String,
@@ -59,6 +83,7 @@ data class AccountBalance(
     val balance: Double,
 )
 
+/** Domain model representing an upcoming scheduled recurring payment or subscription. */
 data class RecurringBill(
     val id: String,
     val name: String,
@@ -68,6 +93,7 @@ data class RecurringBill(
     val frequency: String = "Monthly",
 )
 
+/** Domain model representing a chronological entry in the Summary screen's activity timeline. */
 data class ActivityEvent(
     val id: String,
     val description: String,
@@ -75,12 +101,14 @@ data class ActivityEvent(
     val dotTone: ActivityDotTone,
 )
 
+/** Material 3 color tone assigned to an [ActivityEvent] timeline indicator dot. */
 enum class ActivityDotTone {
     Primary,
     Secondary,
     Tertiary,
 }
 
+/** Aggregated monthly expense category breakdown rendered in the Summary cash flow chart. */
 data class CashFlowBar(
     val label: String,
     val amount: Double,
@@ -90,6 +118,10 @@ data class CashFlowBar(
     val savingsFraction: Float = 0f,
 )
 
+/**
+ * Currencies selectable in Profile & Settings, encapsulating ISO code, display symbol,
+ * human-readable name, and decimal precision.
+ */
 enum class SupportedCurrency(
     val code: String,
     val symbol: String,
@@ -106,20 +138,26 @@ enum class SupportedCurrency(
     ;
 
     companion object {
+        /** Resolves a [SupportedCurrency] by ISO [code], defaulting to [USD] if unrecognized. */
         fun fromCode(code: String?): SupportedCurrency {
             return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: USD
         }
     }
 }
 
+/** Domain model for persisted user display name and selected currency code. */
 data class UserSettings(
     val userName: String = "Jordan",
     val currencyCode: String = SupportedCurrency.USD.code,
 ) {
+    /** Resolved [SupportedCurrency] corresponding to [currencyCode]. */
     val currency: SupportedCurrency
         get() = SupportedCurrency.fromCode(currencyCode)
 }
 
+/**
+ * Formats the absolute magnitude of [amount] using [currency]'s symbol and decimal precision.
+ */
 fun formatCurrency(
     amount: Double,
     currency: SupportedCurrency = SupportedCurrency.USD,
@@ -129,6 +167,10 @@ fun formatCurrency(
     return "${currency.symbol}${formatter.format(abs(amount))}"
 }
 
+/**
+ * Formats a signed [amount] with a leading `-` for negative values and an optional `+` for
+ * positive values using [currency].
+ */
 fun formatSignedCurrency(
     amount: Double,
     showPlusForPositive: Boolean = true,
@@ -142,6 +184,7 @@ fun formatSignedCurrency(
     }
 }
 
+/** Maps a transaction [category] name to its representative display emoji badge. */
 fun categoryEmoji(category: String): String = when (category) {
     "Groceries" -> "\uD83D\uDED2"
     "Transport" -> "\u26FD"
@@ -152,6 +195,10 @@ fun categoryEmoji(category: String): String = when (category) {
     else -> "\uD83D\uDECD\uFE0F"
 }
 
+/**
+ * Static configuration constants and initial starter records used to seed Room on first launch
+ * and populate Compose `@Preview` functions.
+ */
 object SpendWiseSampleData {
     const val MONTHLY_BUDGET = 4500.00
     const val BASE_MONTHLY_SPEND = 3420.50

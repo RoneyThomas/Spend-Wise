@@ -1,3 +1,20 @@
+/*
+ * Module: SpendWiseEntities.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Defines Room @Entity table schemas for transactions, recent activities, account balances,
+ *     recurring bills, and user profile/currency settings, along with bidirectional mapper
+ *     functions between Room entities and UI domain models.
+ *
+ * External Sources / References:
+ *     - AndroidX Room Entities: https://developer.android.com/training/data-storage/room/defining-data
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Added Room entities and mappers for v1 and v2 schemas.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.data.local
 
 import androidx.room.Entity
@@ -9,6 +26,10 @@ import me.roneythomas.spendwise.data.RecurringBill
 import me.roneythomas.spendwise.data.Transaction
 import me.roneythomas.spendwise.data.UserSettings
 
+/**
+ * Room entity representing a persisted income or expense row in the `transactions` table.
+ * Stores [createdAtEpochMillis] to preserve deterministic newest-first ordering across restarts.
+ */
 @Entity(tableName = "transactions")
 data class TransactionEntity(
     @PrimaryKey
@@ -31,6 +52,9 @@ data class TransactionEntity(
     val createdAtEpochMillis: Long,
 )
 
+/**
+ * Room entity representing an audit/activity feed entry in the `activities` table.
+ */
 @Entity(tableName = "activities")
 data class ActivityEventEntity(
     @PrimaryKey
@@ -41,6 +65,9 @@ data class ActivityEventEntity(
     val createdAtEpochMillis: Long,
 )
 
+/**
+ * Room entity storing a linked financial account and its signed balance in `account_balances`.
+ */
 @Entity(tableName = "account_balances")
 data class AccountBalanceEntity(
     @PrimaryKey
@@ -52,6 +79,9 @@ data class AccountBalanceEntity(
     val sortOrder: Int,
 )
 
+/**
+ * Room entity storing a scheduled upcoming bill in the `recurring_bills` table.
+ */
 @Entity(tableName = "recurring_bills")
 data class RecurringBillEntity(
     @PrimaryKey
@@ -64,6 +94,9 @@ data class RecurringBillEntity(
     val sortOrder: Int,
 )
 
+/**
+ * Singleton Room entity storing the user's display name and ISO currency code in `user_settings`.
+ */
 @Entity(tableName = "user_settings")
 data class UserSettingsEntity(
     @PrimaryKey
@@ -76,6 +109,7 @@ data class UserSettingsEntity(
     }
 }
 
+/** Converts this [TransactionEntity] row into a UI-layer [Transaction] domain model. */
 fun TransactionEntity.toDomain(): Transaction = Transaction(
     id = id,
     merchant = merchant,
@@ -95,6 +129,7 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     isFavorite = isFavorite,
 )
 
+/** Converts this [Transaction] domain model into a persistable [TransactionEntity]. */
 fun Transaction.toEntity(createdAtEpochMillis: Long): TransactionEntity = TransactionEntity(
     id = id,
     merchant = merchant,
@@ -115,6 +150,10 @@ fun Transaction.toEntity(createdAtEpochMillis: Long): TransactionEntity = Transa
     createdAtEpochMillis = createdAtEpochMillis,
 )
 
+/**
+ * Converts this [ActivityEventEntity] row into an [ActivityEvent] domain model,
+ * safely falling back to [ActivityDotTone.Primary] if an unrecognized tone string is stored.
+ */
 fun ActivityEventEntity.toDomain(): ActivityEvent = ActivityEvent(
     id = id,
     description = description,
@@ -122,6 +161,7 @@ fun ActivityEventEntity.toDomain(): ActivityEvent = ActivityEvent(
     dotTone = runCatching { ActivityDotTone.valueOf(dotTone) }.getOrDefault(ActivityDotTone.Primary),
 )
 
+/** Converts this [ActivityEvent] domain model into a persistable [ActivityEventEntity]. */
 fun ActivityEvent.toEntity(createdAtEpochMillis: Long): ActivityEventEntity = ActivityEventEntity(
     id = id,
     description = description,
@@ -130,6 +170,7 @@ fun ActivityEvent.toEntity(createdAtEpochMillis: Long): ActivityEventEntity = Ac
     createdAtEpochMillis = createdAtEpochMillis,
 )
 
+/** Converts this [AccountBalanceEntity] row into an [AccountBalance] domain model. */
 fun AccountBalanceEntity.toDomain(): AccountBalance = AccountBalance(
     id = id,
     name = name,
@@ -138,6 +179,7 @@ fun AccountBalanceEntity.toDomain(): AccountBalance = AccountBalance(
     balance = balance,
 )
 
+/** Converts this [RecurringBillEntity] row into a [RecurringBill] domain model. */
 fun RecurringBillEntity.toDomain(): RecurringBill = RecurringBill(
     id = id,
     name = name,
@@ -147,11 +189,13 @@ fun RecurringBillEntity.toDomain(): RecurringBill = RecurringBill(
     frequency = frequency,
 )
 
+/** Converts this [UserSettingsEntity] row into a [UserSettings] domain model. */
 fun UserSettingsEntity.toDomain(): UserSettings = UserSettings(
     userName = userName,
     currencyCode = currencyCode,
 )
 
+/** Converts this [UserSettings] domain model into the singleton [UserSettingsEntity]. */
 fun UserSettings.toEntity(): UserSettingsEntity = UserSettingsEntity(
     id = UserSettingsEntity.DEFAULT_ID,
     userName = userName,

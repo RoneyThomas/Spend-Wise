@@ -1,3 +1,21 @@
+/*
+ * Module: ManageAccountsScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Account management screen enabling users to view live Total Net Worth (Assets vs. Debt),
+ *     edit and save balances for all linked financial accounts with Balance (+)/Owed (-) toggles,
+ *     and add new accounts persisted in Room.
+ *
+ * External Sources / References:
+ *     - Material 3 Segmented Buttons & TextFields: https://developer.android.com/develop/ui/compose/components
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Created ManageAccountsScreen with inline editors, Net Worth
+ *                                  summary, AddAccountDialog, and dynamic currency support.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -74,10 +92,14 @@ import me.roneythomas.spendwise.ui.theme.tabularNums
 import java.util.Locale
 import kotlin.math.abs
 
+/**
+ * Local form draft tracking the unsigned input text and positive/owed sign flag for an account.
+ */
 private data class AccountBalanceDraft(
     val amountText: String,
     val isLiability: Boolean,
 ) {
+    /** Parses this draft into a signed [Double] balance, or `null` if the text is invalid. */
     fun toSignedBalance(): Double? {
         val parsed = amountText.replace(",", "").trim().toDoubleOrNull() ?: return null
         if (!parsed.isFinite() || parsed < 0.0) return null
@@ -85,6 +107,10 @@ private data class AccountBalanceDraft(
     }
 }
 
+/**
+ * Screen for viewing live net worth, editing linked account balances in place, and adding
+ * new accounts to Room persistence.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ManageAccountsScreen(
@@ -441,6 +467,10 @@ fun ManageAccountsScreen(
     }
 }
 
+/**
+ * Editable card for a single [AccountBalance] featuring an amount [OutlinedTextField],
+ * live change delta badge, and a Material 3 [SingleChoiceSegmentedButtonRow] sign toggle.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun EditableAccountBalanceCard(
@@ -618,6 +648,9 @@ private fun EditableAccountBalanceCard(
     }
 }
 
+/**
+ * Modal [AlertDialog] allowing the user to define and persist a new financial account.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddAccountDialog(
@@ -758,6 +791,7 @@ private fun AddAccountDialog(
     )
 }
 
+/** Android Studio Compose Preview for [ManageAccountsScreen] highlighting Credit Card. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun ManageAccountsScreenPreview() {

@@ -1,9 +1,25 @@
+/*
+ * Module: SpendWiseIcons.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Provides lazily constructed Compose ImageVector definitions for Material Design icons
+ *     used across SpendWise without requiring the large material-icons-extended artifact.
+ *
+ * External Sources / References:
+ *     - Google Material Icons (Apache 2.0): https://fonts.google.com/icons
+ *     - Compose ImageVector Builder API: https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/vector/ImageVector.Builder
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Material icon vector set.
+ *     - 2026-12-13 (Roney Thomas): Added Edit and Settings Material icon vectors.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
@@ -11,6 +27,9 @@ import androidx.compose.ui.unit.dp
 /**
  * Material Symbols Outlined (and selected Filled variants) matching the Stitch designs.
  * Defined as lightweight Compose ImageVectors for zero extra icon-pack overhead.
+ */
+/**
+ * Registry of lazily instantiated 24dp Material Design [ImageVector] icons for SpendWise UI controls.
  */
 object SpendWiseIcons {
 
@@ -697,6 +716,12 @@ object SpendWiseIcons {
         }
     }
 
+    /**
+     * Helper factory that builds a standard 24×24dp Material [ImageVector] from path commands.
+     *
+     * @param name Unique debug/cache identifier for the vector icon.
+     * @param block Builder lambda adding vector path geometry.
+     */
     private fun materialIcon(
         name: String,
         block: ImageVector.Builder.() -> Unit,

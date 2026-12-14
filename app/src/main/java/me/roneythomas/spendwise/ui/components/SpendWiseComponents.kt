@@ -1,3 +1,24 @@
+/*
+ * Module: SpendWiseComponents.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Reusable Material Design 3 UI component library for SpendWise, including the bottom
+ *     NavigationBar, FloatingActionButton, FilterChip, section headers, semantic budget cards,
+ *     transaction rows, avatar canvas, ExposedDropdownMenuBox field, accessible icon buttons,
+ *     and delete confirmation AlertDialog.
+ *
+ * External Sources / References:
+ *     - Material 3 Compose Components: https://developer.android.com/develop/ui/compose/components
+ *     - Compose Accessibility Guidelines: https://developer.android.com/develop/ui/compose/accessibility
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial shared UI components.
+ *     - 2026-12-13 (Roney Thomas): Upgraded to genuine M3 NavigationBar, FilterChip, IconButton,
+ *                                  ExposedDropdownMenuBox, BudgetHeroCard, and dynamic currency.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.components
 
 import androidx.compose.foundation.BorderStroke
@@ -77,6 +98,9 @@ import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
+/**
+ * Material 3 bottom [NavigationBar] switching between top-level tabs (`Feed`, `Summary`, `Timeline`).
+ */
 @Composable
 fun SpendWiseBottomNavBar(
     selectedTab: SpendWiseTab,
@@ -130,6 +154,9 @@ fun SpendWiseBottomNavBar(
     }
 }
 
+/**
+ * Primary [FloatingActionButton] displayed on top-level tabs to open the Add Expense workflow.
+ */
 @Composable
 fun SpendWiseFab(
     onClick: () -> Unit,
@@ -154,6 +181,9 @@ fun SpendWiseFab(
     }
 }
 
+/**
+ * Styled Material 3 [FilterChip] with an animated selection checkmark and optional TalkBack description.
+ */
 @Composable
 fun SpendWiseFilterChip(
     label: String,
@@ -208,6 +238,10 @@ fun SpendWiseFilterChip(
     )
 }
 
+/**
+ * Accessible section header row with semantic `heading()` title, optional count pill, and
+ * 48dp minimum touch-target trailing action button.
+ */
 @Composable
 fun SpendWiseSectionHeader(
     title: String,
@@ -282,6 +316,10 @@ fun SpendWiseSectionHeader(
     }
 }
 
+/**
+ * Returns the semantic status color (success, warning, or error) for a given percentage of
+ * monthly budget consumed.
+ */
 @Composable
 fun budgetUsedSemanticColor(
     usedPercent: Double,
@@ -292,6 +330,10 @@ fun budgetUsedSemanticColor(
     else -> extendedColors.success
 }
 
+/**
+ * Returns the semantic status color (success, warning, or error) for a given percentage of
+ * monthly budget remaining.
+ */
 @Composable
 fun budgetRemainingSemanticColor(
     remainingPercent: Double,
@@ -302,6 +344,10 @@ fun budgetRemainingSemanticColor(
     else -> extendedColors.success
 }
 
+/**
+ * Primary dashboard card presenting monthly spend against total budget with a truthful Material 3
+ * [LinearProgressIndicator] colored by dynamic budget health.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BudgetHeroCard(
@@ -384,6 +430,10 @@ fun BudgetHeroCard(
     }
 }
 
+/**
+ * Secondary two-column dashboard metric card displaying a category or remaining-budget amount,
+ * percentage badge, subtitle, and thin progress bar.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BudgetMetricCard(
@@ -455,6 +505,9 @@ fun BudgetMetricCard(
     }
 }
 
+/**
+ * Lightweight decorative [Canvas] line chart scaled from a normalized coordinate viewBox.
+ */
 @Composable
 fun SparklineCanvas(
     points: List<Pair<Float, Float>>,
@@ -486,6 +539,10 @@ fun SparklineCanvas(
     }
 }
 
+/**
+ * Interactive card displaying a single [Transaction] with category emoji badge, merchant,
+ * metadata subtitle, and tabular signed amount formatted in the active app currency.
+ */
 @Composable
 fun TransactionRowCard(
     transaction: Transaction,
@@ -570,6 +627,9 @@ fun TransactionRowCard(
     }
 }
 
+/**
+ * Decorative circular user profile avatar drawn with Material 3 primary and secondary tones.
+ */
 @Composable
 fun SpendWiseAvatar(
     modifier: Modifier = Modifier,
@@ -613,6 +673,10 @@ fun SpendWiseAvatar(
     }
 }
 
+/**
+ * Accessible Material 3 [ExposedDropdownMenuBox] wrapping a read-only [OutlinedTextField] for
+ * selecting from a predefined list of [options] (such as categories or payment methods).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpendWiseDropdownField(
@@ -677,6 +741,9 @@ fun SpendWiseDropdownField(
     }
 }
 
+/**
+ * Standardized 48dp × 48dp Material 3 [IconButton] wrapper ensuring Android touch-target compliance.
+ */
 @Composable
 fun SpendWiseIconActionButton(
     icon: ImageVector,
@@ -706,6 +773,9 @@ fun SpendWiseIconActionButton(
     }
 }
 
+/**
+ * Destructive-action confirmation [AlertDialog] shown before permanently deleting a transaction.
+ */
 @Composable
 fun SpendWiseDeleteConfirmationDialog(
     merchantName: String,

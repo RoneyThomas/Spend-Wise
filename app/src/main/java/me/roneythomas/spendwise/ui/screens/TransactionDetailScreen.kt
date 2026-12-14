@@ -1,3 +1,22 @@
+/*
+ * Module: TransactionDetailScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Displays comprehensive details for a single selected transaction, including budget context
+ *     metrics, quick Material 3 AssistChip actions (Edit, Receipt, Split, Delete with confirmation),
+ *     favorite/share top-bar controls, and a structured property breakdown card.
+ *
+ * External Sources / References:
+ *     - Material 3 TopAppBar & AssistChip: https://developer.android.com/develop/ui/compose/components/chip
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Transaction Detail screen.
+ *     - 2026-12-13 (Roney Thomas): Added M3 TopAppBar with Edit action, delete confirmation
+ *                                  dialog, AssistChips, and dynamic currency formatting.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -54,6 +73,10 @@ import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
+/**
+ * Detail view for inspecting a single [Transaction], toggling favorites, sharing, editing,
+ * or deleting it with confirmation.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionDetailScreen(
@@ -325,6 +348,7 @@ fun TransactionDetailScreen(
     }
 }
 
+/** Compact metric column displaying a primary tabular [value] above a descriptive [label]. */
 @Composable
 private fun DetailMetricColumn(
     value: String,
@@ -352,6 +376,7 @@ private fun DetailMetricColumn(
     }
 }
 
+/** Styled Material 3 [AssistChip] button used for quick transaction actions. */
 @Composable
 private fun DetailActionChip(
     label: String,
@@ -388,6 +413,7 @@ private fun DetailActionChip(
     )
 }
 
+/** Key-value row rendering a single metadata attribute inside the Transaction Information card. */
 @Composable
 private fun DetailPropertyRow(
     label: String,
@@ -424,6 +450,7 @@ private fun DetailPropertyRow(
     }
 }
 
+/** Android Studio Compose Preview for [TransactionDetailScreen]. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun TransactionDetailScreenPreview() {

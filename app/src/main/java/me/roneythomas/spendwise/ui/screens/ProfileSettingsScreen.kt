@@ -1,3 +1,21 @@
+/*
+ * Module: ProfileSettingsScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Profile and settings screen allowing users to customize their display name and choose
+ *     the active display currency across SpendWise, with a live greeting/amount preview card
+ *     and Room persistence.
+ *
+ * External Sources / References:
+ *     - Material 3 RadioButton & OutlinedTextField: https://developer.android.com/develop/ui/compose/components
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Created ProfileSettingsScreen with display name editor and
+ *                                  multi-currency radio selector.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +81,10 @@ import me.roneythomas.spendwise.ui.theme.SpendWiseSpacing
 import me.roneythomas.spendwise.ui.theme.SpendWiseTheme
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
+/**
+ * Settings screen for updating the user's display name and active [SupportedCurrency],
+ * featuring a live preview card and sticky Reset / Save Settings action bar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSettingsScreen(
@@ -351,6 +373,10 @@ fun ProfileSettingsScreen(
     }
 }
 
+/**
+ * Accessible radio-selectable row representing a single [SupportedCurrency] option with
+ * symbol badge and formatted preview amount.
+ */
 @Composable
 private fun CurrencyOptionRow(
     currency: SupportedCurrency,
@@ -431,6 +457,7 @@ private fun CurrencyOptionRow(
     }
 }
 
+/** Android Studio Compose Preview for [ProfileSettingsScreen]. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun ProfileSettingsScreenPreview() {

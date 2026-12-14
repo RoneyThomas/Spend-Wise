@@ -1,3 +1,23 @@
+/*
+ * Module: SummaryScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Analytics Summary tab presenting category filter chips, monthly budget health cards,
+ *     a segmented Canvas Monthly Cash Flow breakdown by payment account, filtered recent
+ *     transactions, and a chronological Recent Activity timeline.
+ *
+ * External Sources / References:
+ *     - Jetpack Compose Canvas Graphics: https://developer.android.com/develop/ui/compose/graphics/draw/overview
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Summary screen implementation.
+ *     - 2026-12-12 (ClaireTingting): Wired live transactions and dynamic cash flow grouping.
+ *     - 2026-12-13 (Roney Thomas): Rebuilt cash flow bars with Canvas, unified budget cards,
+ *                                  and applied dynamic app currency formatting.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +83,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Summary tab composable visualizing monthly spending health, payment-method cash flow breakdown,
+ * filtered transactions, and recent user activity events.
+ */
 @Composable
 fun SummaryScreen(
     monthlySpend: Double,
@@ -258,6 +282,10 @@ fun SummaryScreen(
     }
 }
 
+/**
+ * Card displaying stacked horizontal [Canvas] bars comparing monthly spending per category
+ * across Checking, Credit Card, and Savings accounts.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthlyCashFlowCard(
@@ -394,6 +422,7 @@ private fun MonthlyCashFlowCard(
     }
 }
 
+/** Small colored circle paired with a legend label for the cash flow chart. */
 @Composable
 private fun LegendDot(label: String, color: Color) {
     Row(
@@ -415,6 +444,9 @@ private fun LegendDot(label: String, color: Color) {
     }
 }
 
+/**
+ * Vertical timeline card displaying recent [ActivityEvent] entries connected by a drawn hairline.
+ */
 @Composable
 private fun RecentActivityCard(
     activities: List<ActivityEvent>,
@@ -500,6 +532,7 @@ private fun RecentActivityCard(
     }
 }
 
+/** Android Studio Compose Preview for [SummaryScreen] populated with sample data. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun SummaryScreenPreview() {

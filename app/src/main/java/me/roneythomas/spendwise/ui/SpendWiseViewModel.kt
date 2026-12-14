@@ -1,3 +1,20 @@
+/*
+ * Module: SpendWiseViewModel.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     AndroidX ViewModel exposing combined Room persistence streams as a single StateFlow
+ *     (SpendWiseUiState) and dispatching asynchronous write operations to SpendWiseRepository.
+ *
+ * External Sources / References:
+ *     - AndroidX ViewModel & StateFlow: https://developer.android.com/topic/libraries/architecture/viewmodel
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Created SpendWiseViewModel backed by Room repository; added
+ *                                  account balance and user profile settings actions.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui
 
 import android.content.Context
@@ -22,6 +39,9 @@ import me.roneythomas.spendwise.data.local.TransactionEntity
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/**
+ * Immutable UI state snapshot emitted by [SpendWiseViewModel] combining all Room tables.
+ */
 data class SpendWiseUiState(
     val transactions: List<Transaction> = emptyList(),
     val activities: List<ActivityEvent> = emptyList(),
@@ -31,10 +51,19 @@ data class SpendWiseUiState(
     val isLoaded: Boolean = false,
 )
 
+/**
+ * Lifecycle-aware [ViewModel] mediating between the Jetpack Compose UI and [SpendWiseRepository].
+ *
+ * @property repository Data repository providing reactive Room flows and atomic write methods.
+ */
 class SpendWiseViewModel(
     private val repository: SpendWiseRepository,
 ) : ViewModel() {
 
+    /**
+     * Hot [StateFlow] merging transactions, activities, accounts, recurring bills, and user settings
+     * while at least one active lifecycle subscriber is collecting.
+     */
     val uiState: StateFlow<SpendWiseUiState> = combine(
         repository.transactions,
         repository.activities,
@@ -56,6 +85,10 @@ class SpendWiseViewModel(
         initialValue = SpendWiseUiState(),
     )
 
+    /**
+     * Parses form input, constructs a new [Transaction] and [ActivityEvent], persists them via
+     * [SpendWiseRepository.addTransaction], and invokes [onSaved] with the resolved merchant name.
+     */
     fun addExpense(
         amount: Double,
         category: String,
@@ -65,6 +98,7 @@ class SpendWiseViewModel(
         merchant: String,
         onSaved: (merchantName: String) -> Unit,
     ) {
+        // Strictly validate MM/DD/YYYY input before creating formatted display labels.
         val transactionDate = runCatching {
             SimpleDateFormat("MM/dd/yyyy", Locale.US).apply {
                 isLenient = false
@@ -111,6 +145,9 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Persists edits to an existing transaction and invokes [onUpdated] once Room commits.
+     */
     fun updateTransaction(
         transactionId: String,
         merchant: String,
@@ -131,6 +168,9 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Toggles the favorite flag of [transactionId] in Room and delivers the updated boolean via [onResult].
+     */
     fun toggleFavorite(
         transactionId: String,
         onResult: (isFavorite: Boolean) -> Unit,
@@ -141,6 +181,10 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Deletes [transactionId] from Room and returns its [TransactionEntity] snapshot to [onDeleted]
+     * so the UI snackbar can offer an Undo action.
+     */
     fun deleteTransaction(
         transactionId: String,
         onDeleted: (deletedEntity: TransactionEntity?) -> Unit,
@@ -151,12 +195,18 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Re-inserts a previously deleted [TransactionEntity] snapshot when the user taps Undo.
+     */
     fun restoreTransaction(entity: TransactionEntity) {
         viewModelScope.launch {
             repository.restoreTransaction(entity)
         }
     }
 
+    /**
+     * Persists batch account balance edits from Manage Accounts and reports the number of changed accounts to [onSaved].
+     */
     fun updateAccountBalances(
         updatedBalances: Map<String, Double>,
         onSaved: (changedCount: Int) -> Unit,
@@ -167,6 +217,9 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Creates and persists a new financial account in Room and invokes [onAdded] on completion.
+     */
     fun addAccount(
         name: String,
         subtitle: String,
@@ -185,6 +238,9 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * Persists the user's updated display [userName] and ISO [currencyCode] and invokes [onSaved].
+     */
     fun updateUserSettings(
         userName: String,
         currencyCode: String,
@@ -199,6 +255,10 @@ class SpendWiseViewModel(
         }
     }
 
+    /**
+     * [ViewModelProvider.Factory] that constructs [SpendWiseViewModel] wired to the singleton
+     * [SpendWiseDatabase] instance.
+     */
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

@@ -1,3 +1,23 @@
+/*
+ * Module: TimelineScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Timeline tab providing quick date-range filter chips, a full-width accessible monthly
+ *     calendar picker with range selection, a date-filtered daily transaction agenda, and an
+ *     Upcoming Recurring Bills section.
+ *
+ * External Sources / References:
+ *     - Jetpack Compose Layouts & Accessibility: https://developer.android.com/develop/ui/compose/accessibility
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Timeline calendar and recurring bills screen.
+ *     - 2026-12-12 (ClaireTingting): Connected real device calendar generation and date filtering.
+ *     - 2026-12-13 (Roney Thomas): Redesigned full-width 48dp calendar grid, moved range presets
+ *                                  to FilterChips, and applied dynamic currency formatting.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -68,6 +88,10 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+/**
+ * Timeline screen presenting quick date-range presets, an interactive monthly calendar range
+ * selector, daily grouped transaction agenda rows, and upcoming recurring bills.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TimelineScreen(
@@ -456,6 +480,10 @@ fun TimelineScreen(
     }
 }
 
+/**
+ * Renders a single 7-column week row inside the monthly calendar with 48dp minimum touch
+ * targets, continuous range highlight shading, and a ring indicator for today's date.
+ */
 @Composable
 private fun CalendarWeekRow(
     days: List<Int>,
@@ -549,6 +577,10 @@ private fun CalendarWeekRow(
     }
 }
 
+/**
+ * Card displaying an upcoming [RecurringBill] with category emoji, due-date metadata,
+ * signed amount, and billing frequency.
+ */
 @Composable
 private fun RecurringBillRowCard(
     bill: RecurringBill,
@@ -628,6 +660,7 @@ private fun RecurringBillRowCard(
     }
 }
 
+/** Android Studio Compose Preview for [TimelineScreen] populated with sample data. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun TimelineScreenPreview() {

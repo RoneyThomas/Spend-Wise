@@ -1,3 +1,19 @@
+/*
+ * Module: SpendWiseEntityMappingTest.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Local JVM unit tests verifying Room entity-to-domain round-trip mappings, invalid enum
+ *     fallbacks, and multi-currency formatting helpers.
+ *
+ * External Sources / References:
+ *     - JUnit 4 Testing Framework: https://junit.org/junit4/
+ *
+ * Revision History:
+ *     - 2026-12-13 (Roney Thomas): Added entity mapping and currency formatting unit tests.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.data.local
 
 import me.roneythomas.spendwise.data.ActivityDotTone
@@ -10,8 +26,12 @@ import me.roneythomas.spendwise.data.formatSignedCurrency
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Unit tests validating deterministic conversions between Room entity classes and UI domain models.
+ */
 class SpendWiseEntityMappingTest {
 
+    /** Verifies all fields of a Transaction survive entity conversion without data loss. */
     @Test
     fun transactionRoundTripMappingPreservesAllFields() {
         val original = SpendWiseSampleData.initialTransactions.first().copy(isFavorite = true)
@@ -22,6 +42,7 @@ class SpendWiseEntityMappingTest {
         assertEquals(1_700_000_000_000L, entity.createdAtEpochMillis)
     }
 
+    /** Verifies [ActivityEvent] preserves its [ActivityDotTone] enum across entity mapping. */
     @Test
     fun activityEventRoundTripMappingPreservesTone() {
         val original = ActivityEvent(
@@ -34,6 +55,7 @@ class SpendWiseEntityMappingTest {
         assertEquals(original, entity.toDomain())
     }
 
+    /** Verifies unknown persisted tone strings safely default to [ActivityDotTone.Primary]. */
     @Test
     fun invalidActivityToneFallsBackToPrimary() {
         val entity = ActivityEventEntity(
@@ -46,6 +68,7 @@ class SpendWiseEntityMappingTest {
         assertEquals(ActivityDotTone.Primary, entity.toDomain().dotTone)
     }
 
+    /** Verifies [UserSettings] mapping and symbol/precision formatting across supported currencies. */
     @Test
     fun userSettingsRoundTripAndCurrencyFormattingWork() {
         val settings = UserSettings(userName = "Alex", currencyCode = SupportedCurrency.EUR.code)

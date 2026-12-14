@@ -1,3 +1,23 @@
+/*
+ * Module: FeedScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Primary home Feed tab displaying the personalized user greeting and settings trigger,
+ *     live transaction search bar, category filter chips, dynamic budget health dashboard,
+ *     recent transactions list, and linked account balances.
+ *
+ * External Sources / References:
+ *     - Jetpack Compose LazyColumn & Material 3: https://developer.android.com/develop/ui/compose/lists
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Feed screen layout and sample state.
+ *     - 2026-12-12 (ClaireTingting): Connected dynamic monthly spend and budget percentages.
+ *     - 2026-12-13 (Roney Thomas): Refined Material 3 search bar, budget progress cards,
+ *                                  Manage Accounts navigation, dynamic userName, and currency.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -69,6 +89,10 @@ import me.roneythomas.spendwise.ui.theme.formatAppCurrency
 import me.roneythomas.spendwise.ui.theme.formatAppSignedCurrency
 import me.roneythomas.spendwise.ui.theme.tabularNums
 
+/**
+ * Home Feed screen combining personalized greeting, search/filter controls, monthly budget
+ * summary tiles, recent transactions, and linked account balances.
+ */
 @Composable
 fun FeedScreen(
     transactions: List<Transaction>,
@@ -349,6 +373,10 @@ fun FeedScreen(
     }
 }
 
+/**
+ * Pill-shaped search input field with IME search action, focus border highlight, and a
+ * 48dp trailing clear button when [query] is non-empty.
+ */
 @Composable
 private fun FeedSearchBar(
     query: String,
@@ -442,6 +470,10 @@ private fun FeedSearchBar(
     }
 }
 
+/**
+ * Clickable card presenting a linked [AccountBalance] row with emoji badge, institution details,
+ * and color-coded signed balance.
+ */
 @Composable
 private fun AccountBalanceRowCard(
     account: AccountBalance,
@@ -519,6 +551,7 @@ private fun AccountBalanceRowCard(
     }
 }
 
+/** Android Studio Compose Preview for [FeedScreen] populated with sample data. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun FeedScreenPreview() {

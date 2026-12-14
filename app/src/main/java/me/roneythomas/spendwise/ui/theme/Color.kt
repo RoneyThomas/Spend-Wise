@@ -1,3 +1,20 @@
+/*
+ * Module: Color.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Defines the SpendWise Material Design 3 dark color tokens and extended semantic
+ *     financial color roles (success and warning palettes) for consistent visual contrast.
+ *
+ * External Sources / References:
+ *     - Material Design 3 Color System: https://m3.material.io/styles/color/system/overview
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Material 3 dark baseline palette.
+ *     - 2026-12-13 (Roney Thomas): Lifted SpendWiseOnSurfaceVariant contrast for accessibility.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.theme
 
 import androidx.compose.runtime.Immutable
@@ -48,6 +65,11 @@ val SpendWiseOnWarning = Color(0xFF3F2E00)
 val SpendWiseWarningContainer = Color(0xFF5C4200)
 val SpendWiseOnWarningContainer = Color(0xFFFFE08E)
 
+/**
+ * Immutable container holding semantic financial colors not included in standard Material 3
+ * [androidx.compose.material3.ColorScheme], such as positive income/savings (success) and
+ * budget caution (warning) roles.
+ */
 @Immutable
 data class SpendWiseExtendedColors(
     val success: Color = SpendWiseSuccess,

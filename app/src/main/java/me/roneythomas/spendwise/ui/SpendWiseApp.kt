@@ -1,3 +1,25 @@
+/*
+ * Module: SpendWiseApp.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Root Jetpack Compose application container managing top-level tab navigation,
+ *     back-stack routing across all SpendWise screens, Material 3 Scaffold chrome visibility,
+ *     dynamic monthly spending analytics, snackbar feedback with Undo delete support, and
+ *     CompositionLocal currency propagation.
+ *
+ * External Sources / References:
+ *     - Jetpack Compose Scaffold & Navigation: https://developer.android.com/develop/ui/compose/components/scaffold
+ *     - Lifecycle Compose (collectAsStateWithLifecycle): https://developer.android.com/topic/libraries/architecture/compose
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial root app composable and navigation back stack.
+ *     - 2026-12-12 (ClaireTingting): Integrated dynamic monthly spend & cash flow calculations.
+ *     - 2026-12-13 (Roney Thomas): Wired Room-backed SpendWiseViewModel, Undo delete snackbar,
+ *                                  ManageAccounts, ProfileSettings, and LocalSpendWiseCurrency.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui
 
 import androidx.activity.compose.BackHandler
@@ -59,10 +81,17 @@ import kotlin.math.abs
 
 private val SurfaceEnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
+/**
+ * Root SpendWise composable entry point. Uses sample data in Android Studio Compose Preview
+ * (`LocalInspectionMode`) and connects to the Room-backed [SpendWiseViewModel] at runtime.
+ *
+ * @param initialRoute Starting navigation route when the app launches.
+ */
 @Composable
 fun SpendWiseApp(
     initialRoute: SpendWiseRoute = SpendWiseRoute.Feed,
 ) {
+    // Render lightweight in-memory sample data inside IDE Compose Previews where SQLite is unavailable.
     if (LocalInspectionMode.current) {
         SpendWiseAppContent(
             transactions = SpendWiseSampleData.initialTransactions,
@@ -115,6 +144,10 @@ fun SpendWiseApp(
     )
 }
 
+/**
+ * Stateless/hoisted root UI shell hosting the Material 3 [Scaffold], [Crossfade] route transitions,
+ * snackbar notifications, and derived monthly budget/cash-flow metrics.
+ */
 @Composable
 private fun SpendWiseAppContent(
     transactions: List<Transaction>,
@@ -535,6 +568,7 @@ private fun SpendWiseAppContent(
     }
 }
 
+/** Android Studio Compose Preview for the default [SpendWiseApp] Feed experience. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun SpendWiseAppPreview() {

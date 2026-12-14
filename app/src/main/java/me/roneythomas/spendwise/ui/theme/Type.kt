@@ -1,3 +1,19 @@
+/*
+ * Module: Type.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Configures the SpendWise Material Design 3 typography scale and provides the tabularNums
+ *     TextStyle extension so monetary amounts align vertically across lists and summary cards.
+ *
+ * External Sources / References:
+ *     - Material Design 3 Typography: https://m3.material.io/styles/typography/overview
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Defined Material 3 typography scale and tabular numeral helper.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.theme
 
 import androidx.compose.material3.Typography
@@ -6,6 +22,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Material Design 3 typography scale configured for SpendWise text roles.
+ */
 val SpendWiseTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -100,4 +119,8 @@ val SpendWiseTypography = Typography(
     ),
 )
 
+/**
+ * Returns a copy of this [TextStyle] with OpenType tabular numerals (`tnum`) enabled so
+ * currency values and dates align evenly in columns.
+ */
 fun TextStyle.tabularNums(): TextStyle = copy(fontFeatureSettings = "tnum")

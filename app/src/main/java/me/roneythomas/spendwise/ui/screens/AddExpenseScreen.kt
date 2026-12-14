@@ -1,3 +1,24 @@
+/*
+ * Module: AddExpenseScreen.kt
+ * Author: Roney Thomas
+ * Last Modified By: Roney Thomas
+ * Date Last Modified: 2026-12-14
+ * Program Description:
+ *     Expense and income creation screen supporting manual Material 3 OutlinedTextField entry,
+ *     a Material 3 DatePickerDialog, and Gemini AI receipt scanning via camera (FileProvider)
+ *     or gallery image selection to auto-populate transaction fields.
+ *
+ * External Sources / References:
+ *     - Material 3 DatePickerDialog & TextFields: https://developer.android.com/develop/ui/compose/components/datepickers
+ *     - AndroidX FileProvider & ActivityResultContracts: https://developer.android.com/training/secure-file-sharing/setup-sharing
+ *
+ * Revision History:
+ *     - 2026-12-08 (Roney Thomas): Initial Add Expense form UI.
+ *     - 2026-12-12 (ClaireTingting): Integrated camera/gallery Gemini AI receipt scanning.
+ *     - 2026-12-13 (Roney Thomas): Upgraded to M3 TopAppBar, unified OutlinedTextFields,
+ *                                  UTC DatePickerDialog, IME padding, and dynamic currency symbol.
+ *     - 2026-12-14 (Roney Thomas): Added standardized internal documentation headers and comments.
+ */
 package me.roneythomas.spendwise.ui.screens
 
 import android.net.Uri
@@ -88,6 +109,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+/**
+ * Full-screen form for logging a new expense or income entry, with optional AI receipt
+ * scanning via camera or photo gallery and calendar date picking.
+ */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpenseScreen(
@@ -109,6 +134,7 @@ fun AddExpenseScreen(
             isLenient = false
         }
     }
+    // Format Material 3 DatePicker UTC midnight timestamps without local timezone day-shift.
     val utcDateFormatter = remember {
         SimpleDateFormat("MM/dd/yyyy", Locale.US).apply {
             isLenient = false
@@ -689,6 +715,7 @@ fun AddExpenseScreen(
     }
 }
 
+/** Android Studio Compose Preview for [AddExpenseScreen]. */
 @Preview(showBackground = true, backgroundColor = 0xFF141218, widthDp = 390, heightDp = 884)
 @Composable
 fun AddExpenseScreenPreview() {
